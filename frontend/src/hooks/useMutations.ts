@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import {
   addGroupMember,
@@ -111,7 +112,7 @@ export function usePushTokenSync() {
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || Platform.OS === 'web') return;
     let cancelled = false;
 
     async function sync() {
