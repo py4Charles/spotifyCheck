@@ -13,6 +13,8 @@ import { PAYMENT_CHANNEL_ID } from './constants';
 import { EAS_PROJECT_ID } from './env';
 
 export function configureNotifications(): void {
+  if (Platform.OS === 'web') return;
+
   setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
@@ -24,6 +26,10 @@ export function configureNotifications(): void {
 }
 
 export async function registerForPushNotificationsAsync(): Promise<string> {
+  if (Platform.OS === 'web') {
+    throw new Error('Push notifications are only available in the mobile app.');
+  }
+
   if (!Device.isDevice) {
     throw new Error('Push notifications require a physical Android device.');
   }
