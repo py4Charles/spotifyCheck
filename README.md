@@ -52,7 +52,9 @@ Managing a Spotify Family plan often involves messy manual calculations, chasing
   - Scheduled Supabase Edge Function sends reminders before due dates, on due dates, and when dues become overdue.
   - Idempotent logging prevents duplicate notifications on the same day.
 - **Frictionless Onboarding & Invites**:
-  - New members are automatically claimed and matched to their group when registering with their invited email address.
+  - New members are automatically claimed and matched to their group when they sign up and enter their invited email address.
+- **Passwordless Phone Sign-In**:
+  - Sign-in uses a one-time SMS code delivered through mNotify, so there is no password or magic link to manage.
 - **Offline Resilience**:
   - TanStack Query with React Native Async Storage persister ensures instant load and offline caching of plan data.
 
@@ -91,7 +93,7 @@ Managing a Spotify Family plan often involves messy manual calculations, chasing
 - **Backend**:
   - **Database**: [Supabase](https://supabase.com/) PostgreSQL with Row Level Security (RLS)
   - **Edge Runtime**: Deno / TypeScript for serverless edge functions
-  - **Auth**: Supabase Auth (Email OTP / Magic Links)
+  - **Auth**: Supabase Auth (Phone OTP delivered via [mNotify](https://mnotify.com/))
 
 ---
 
@@ -102,10 +104,13 @@ spotifyCheck/
 ├── backend/
 │   ├── supabase/
 │   │   ├── functions/
-│   │   │   └── send-reminders/    # Deno Edge Function for automated push notifications
+│   │   │   ├── send-reminders/    # Deno Edge Function for automated push notifications
+│   │   │   │   └── index.ts
+│   │   │   └── send-sms-hook/     # Supabase Send SMS hook → mNotify OTP delivery
 │   │   │       └── index.ts
 │   │   └── migrations/
-│   │       └── 20261101000100_init.sql  # Database schema, RLS policies & stored procedures
+│   │       ├── 20261101000100_init.sql  # Database schema, RLS policies & stored procedures
+│   │       └── 20261212000100_phone_otp_auth.sql  # Phone OTP profile/email trigger fixes
 │   ├── .env.example               # Backend environment variables template
 │   └── .env                       # Supabase credentials (git-ignored)
 ├── frontend/
@@ -114,7 +119,7 @@ spotifyCheck/
 │   │   ├── app/                   # Expo Router file-based route definitions
 │   │   │   ├── _layout.tsx        # Root layout, providers & query client
 │   │   │   ├── index.tsx          # Initial redirection entry point
-│   │   │   ├── (auth)/            # Authentication route group (Sign-in / OTP)
+│   │   │   ├── (auth)/            # Authentication route group (phone OTP sign-in)
 │   │   │   │   ├── _layout.tsx
 │   │   │   │   └── sign-in.tsx
 │   │   │   ├── (app)/             # Authenticated app route group
@@ -129,8 +134,6 @@ spotifyCheck/
 │   │   │   │   └── cycle/
 │   │   │   │       ├── new.tsx        # Create new billing cycle & split dues
 │   │   │   │       └── [id].tsx       # Detailed cycle view & member dues management
-│   │   │   └── auth/
-│   │   │       └── callback.tsx   # Deep link auth handler
 │   │   ├── components/            # Reusable UI components (Buttons, Cards, Inputs, Modals)
 │   │   ├── hooks/                 # React hooks (useAppData, useMutations, push sync)
 │   │   ├── lib/                   # Utilities, Supabase client, formatting, dates, themes
@@ -211,20 +214,36 @@ The backend includes a serverless Deno Edge Function located at `backend/supabas
 1. **Create or Link a Supabase Project**:
    Create a new project on [Supabase](https://supabase.com/).
 
-2. **Apply Database Migration**:
-   In your Supabase project dashboard, navigate to the **SQL Editor**, paste the contents of `backend/supabase/migrations/20261101000100_init.sql`, and execute it.
+2. **Apply Database Migrations**:
+   In your Supabase project dashboard, navigate to the **SQL Editor** and run the files in
+   `backend/supabase/migrations/` in filename order (`20261101000100_init.sql`,
+   `20261106000100_limit_owner_plans.sql`, then `20261212000100_phone_otp_auth.sql`).
    *(Alternatively, use `supabase db push` if using the Supabase CLI).*
 
-3. **Deploy the Edge Function**:
+3. **Deploy the Edge Functions**:
    ```bash
    cd backend
    supabase functions deploy send-reminders --no-verify-jwt
+   supabase functions deploy send-sms-hook --no-verify-jwt
    supabase secrets set SUPABASE_URL="https://<your-project>.supabase.co" \
      SUPABASE_SERVICE_ROLE_KEY="<your-service-role-key>" \
-     REMINDER_CRON_SECRET="<your-custom-secret>"
+     REMINDER_CRON_SECRET="<your-custom-secret>" \
+     MNOTIFY_API_KEY="<your-mnotify-api-key>" \
+     MNOTIFY_SENDER_ID="Spoticheck" \
+     SEND_SMS_HOOK_SECRET="<hook-secret-from-supabase>"
    ```
 
-4. **Configure Scheduled Cron**:
+4. **Enable Phone OTP in Supabase Auth**:
+   - Go to **Authentication → Hooks → Send SMS Hook**, choose the **HTTPS** hook type, enter
+     `https://<your-project>.supabase.co/functions/v1/send-sms-hook`, generate the secret, and
+     save it as `SEND_SMS_HOOK_SECRET` (keep the `v1,whsec_` prefix).
+   - Go to **Authentication → Providers → Phone**, enable the phone provider, and keep
+     **automatic phone confirmation off** (otherwise Auth never sends a code). The Send SMS
+     Hook replaces the built-in SMS provider.
+   - The email provider is no longer used by the app; magic links have been removed.
+   - OTPs are sent as SMS through [mNotify](https://mnotify.com/) using the `sms_type: "otp"` campaign.
+
+5. **Configure Scheduled Cron**:
    Set up `pg_cron` or an external scheduler (e.g. GitHub Actions, cron-job.org) to hit the function daily:
    ```bash
    POST https://<your-project>.supabase.co/functions/v1/send-reminders
@@ -278,6 +297,9 @@ The backend includes a serverless Deno Edge Function located at `backend/supabas
 | `SUPABASE_URL` | The HTTPS URL of your Supabase project instance. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role secret key (bypasses RLS for admin tasks and edge functions). |
 | `REMINDER_CRON_SECRET` | Secret key used to verify cron trigger requests. |
+| `MNOTIFY_API_KEY` | mNotify API key used to send sign-in OTP SMS messages. |
+| `MNOTIFY_SENDER_ID` | Registered mNotify sender ID (max 11 characters). |
+| `SEND_SMS_HOOK_SECRET` | Signing secret for Supabase's Send SMS hook, including the `v1,whsec_` prefix. |
 
 ### Frontend (`frontend/.env`)
 
