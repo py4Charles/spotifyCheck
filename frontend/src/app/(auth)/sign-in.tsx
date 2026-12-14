@@ -126,7 +126,8 @@ export default function SignInScreen() {
           <AppText variant="heading">{APP_NAME}</AppText>
         </View>
         <AppText variant="hero" accessibilityRole="header" style={styles.headline}>
-          See who’s paid for the family plan.
+          See who’s <AppText variant="hero" color={colors.primary}>paid</AppText> for the family
+          plan.
         </AppText>
         <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
           Split the monthly cost, track each share and send reminders, without the group chat.

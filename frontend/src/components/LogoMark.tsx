@@ -25,7 +25,7 @@ export function LogoMark({ size = 48 }: LogoMarkProps) {
               styles.bar,
               {
                 height: inner * height,
-                backgroundColor: index < 3 ? colors.onPrimary : 'rgba(36, 26, 5, 0.28)',
+                backgroundColor: index < 3 ? colors.onPrimary : colors.onPrimarySoft,
               },
             ]}
           />

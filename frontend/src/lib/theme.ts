@@ -26,6 +26,8 @@ export const colors = {
   primaryPressed: '#D97706',
   primarySoft: '#3A2C11',
   onPrimary: '#0F172A',
+  /** Faded ink that sits on the amber tile (logo mark's empty segment). */
+  onPrimarySoft: 'rgba(15, 23, 42, 0.28)',
 
   /** Payment states. */
   success: '#4ADE80',
