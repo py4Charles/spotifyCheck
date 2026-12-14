@@ -37,17 +37,19 @@ export function Button({
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || loading;
-  const foreground = getForeground(variant);
+  const foreground = FOREGROUND[variant];
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       {...props}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
         size === 'sm' ? styles.small : styles.medium,
-        getBackground(variant),
-        pressed && !isDisabled && styles.pressed,
+        styles[variant],
+        pressed && !isDisabled && (variant === 'primary' ? styles.primaryPressed : styles.pressed),
         isDisabled && styles.disabled,
         fullWidth && styles.fullWidth,
         style,
@@ -57,12 +59,8 @@ export function Button({
         <ActivityIndicator color={foreground} size="small" />
       ) : (
         <>
-          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 18} color={foreground} /> : null}
-          <AppText
-            variant={size === 'sm' ? 'caption' : 'bodyStrong'}
-            color={foreground}
-            style={styles.label}
-          >
+          {icon ? <Ionicons name={icon} size={size === 'sm' ? 16 : 19} color={foreground} /> : null}
+          <AppText variant={size === 'sm' ? 'caption' : 'bodyStrong'} color={foreground}>
             {title}
           </AppText>
         </>
@@ -71,18 +69,12 @@ export function Button({
   );
 }
 
-function getBackground(variant: Variant) {
-  if (variant === 'secondary') return styles.secondary;
-  if (variant === 'ghost') return styles.ghost;
-  if (variant === 'danger') return styles.danger;
-  return styles.primary;
-}
-
-function getForeground(variant: Variant): string {
-  if (variant === 'primary') return colors.background;
-  if (variant === 'danger') return colors.white;
-  return colors.text;
-}
+const FOREGROUND: Record<Variant, string> = {
+  primary: colors.onPrimary,
+  secondary: colors.text,
+  ghost: colors.textMuted,
+  danger: colors.danger,
+};
 
 const styles = StyleSheet.create({
   base: {
@@ -90,18 +82,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
-    borderRadius: radii.md,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   medium: {
-    minHeight: 50,
-    paddingHorizontal: spacing.lg,
+    minHeight: 52,
+    paddingHorizontal: spacing.xl,
   },
   small: {
-    minHeight: 38,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.sm,
+    minHeight: 40,
+    paddingHorizontal: spacing.lg,
   },
   fullWidth: {
     alignSelf: 'stretch',
@@ -109,25 +100,23 @@ const styles = StyleSheet.create({
   primary: {
     backgroundColor: colors.primary,
   },
+  primaryPressed: {
+    backgroundColor: colors.primaryPressed,
+  },
   secondary: {
     backgroundColor: colors.surfaceElevated,
-    borderColor: colors.border,
   },
   ghost: {
     backgroundColor: 'transparent',
-    borderColor: 'transparent',
   },
   danger: {
-    backgroundColor: colors.danger,
+    backgroundColor: 'transparent',
+    borderColor: colors.dangerSoft,
   },
   pressed: {
-    opacity: 0.82,
-    transform: [{ scale: 0.995 }],
+    opacity: 0.75,
   },
   disabled: {
     opacity: 0.45,
-  },
-  label: {
-    letterSpacing: 0.1,
   },
 });

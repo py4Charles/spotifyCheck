@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/lib/theme';
+import { colors, radii, spacing } from '@/lib/theme';
 
 import { AppText } from './AppText';
 
@@ -14,54 +14,59 @@ type PageHeaderProps = {
   right?: ReactNode;
 };
 
+/** Screen title. With `showBack`, a back button sits above the title. */
 export function PageHeader({ title, subtitle, showBack = false, right }: PageHeaderProps) {
   return (
-    <View style={styles.row}>
+    <View style={styles.container}>
       {showBack ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
           onPress={() => router.back()}
           style={({ pressed }) => [styles.back, pressed && styles.pressed]}
-          hitSlop={12}
+          hitSlop={8}
         >
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
       ) : null}
-      <View style={styles.copy}>
-        <AppText variant="title" numberOfLines={1}>
-          {title}
-        </AppText>
-        {subtitle ? (
-          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
-            {subtitle}
+      <View style={styles.row}>
+        <View style={styles.copy}>
+          <AppText variant="title" accessibilityRole="header">
+            {title}
           </AppText>
-        ) : null}
+          {subtitle ? (
+            <AppText variant="body" color={colors.textMuted}>
+              {subtitle}
+            </AppText>
+          ) : null}
+        </View>
+        {right ? <View style={styles.right}>{right}</View> : null}
       </View>
-      {right ? <View style={styles.right}>{right}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 44,
+  container: {
+    gap: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
   },
   back: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 44,
+    height: 44,
+    marginLeft: -spacing.sm,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.7,
+    backgroundColor: colors.surface,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.md,
   },
   copy: {
     flex: 1,

@@ -24,14 +24,14 @@ export function EmptyState({
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
-        <Ionicons name={icon} size={28} color={colors.primary} />
+        <Ionicons name={icon} size={24} color={colors.primary} />
       </View>
-      <AppText variant="heading" align="center">
-        {title}
-      </AppText>
-      <AppText variant="body" color={colors.textMuted} align="center" style={styles.message}>
-        {message}
-      </AppText>
+      <View style={styles.copy}>
+        <AppText variant="heading">{title}</AppText>
+        <AppText variant="body" color={colors.textMuted}>
+          {message}
+        </AppText>
+      </View>
       {actionLabel && onAction ? (
         <Button title={actionLabel} onPress={onAction} fullWidth={false} style={styles.action} />
       ) : null}
@@ -41,25 +41,26 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xxl,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
   },
   icon: {
-    width: 60,
-    height: 60,
-    borderRadius: radii.lg,
+    width: 48,
+    height: 48,
+    borderRadius: radii.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
   },
-  message: {
-    maxWidth: 300,
+  copy: {
+    gap: spacing.xs,
   },
   action: {
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
   },
 });

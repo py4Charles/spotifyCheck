@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   StyleSheet,
   TextInput,
@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/lib/theme';
+import { colors, fonts, radii, spacing, typography } from '@/lib/theme';
 
 import { AppText } from './AppText';
 
@@ -27,30 +27,46 @@ export function Field({
   right,
   containerStyle,
   style,
+  onFocus,
+  onBlur,
   ...props
 }: FieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={[styles.container, containerStyle]}>
       {label ? (
-        <AppText variant="caption" color={colors.textMuted} style={styles.label}>
+        <AppText variant="caption" color={colors.textMuted}>
           {label}
         </AppText>
       ) : null}
-      <View style={[styles.inputWrap, error ? styles.inputError : null]}>
+      <View
+        style={[styles.inputWrap, focused && styles.inputFocused, error ? styles.inputError : null]}
+      >
         <TextInput
+          accessibilityLabel={label}
           {...props}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           placeholderTextColor={colors.textFaint}
           selectionColor={colors.primary}
+          cursorColor={colors.primary}
           style={[styles.input, style]}
         />
         {right}
       </View>
       {error ? (
-        <AppText variant="caption" color={colors.danger} style={styles.helper}>
+        <AppText variant="caption" color={colors.danger}>
           {error}
         </AppText>
       ) : helper ? (
-        <AppText variant="caption" color={colors.textFaint} style={styles.helper}>
+        <AppText variant="caption" color={colors.textFaint}>
           {helper}
         </AppText>
       ) : null}
@@ -60,20 +76,20 @@ export function Field({
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.sm,
-  },
-  label: {
-    marginLeft: 2,
+    gap: 6,
   },
   inputWrap: {
-    minHeight: 50,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundColor: colors.background,
+    borderWidth: 1.5,
     borderColor: colors.border,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  inputFocused: {
+    borderColor: colors.primary,
   },
   inputError: {
     borderColor: colors.danger,
@@ -81,10 +97,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     color: colors.text,
+    fontFamily: fonts.bodyMedium,
     fontSize: typography.body.fontSize,
     paddingVertical: spacing.md,
-  },
-  helper: {
-    marginLeft: 2,
   },
 });

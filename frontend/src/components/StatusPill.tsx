@@ -11,44 +11,43 @@ type StatusPillProps = {
   label?: string;
 };
 
+const DEFAULT_LABEL: Record<DueStatus, string> = {
+  paid: 'Paid',
+  unpaid: 'Unpaid',
+  overdue: 'Overdue',
+};
+
 export function StatusPill({ status, label }: StatusPillProps) {
-  const palette = getPalette(status);
+  const palette = PALETTE[status];
   return (
     <View style={[styles.pill, { backgroundColor: palette.background }]}>
       <View style={[styles.dot, { backgroundColor: palette.text }]} />
-      <AppText variant="tiny" color={palette.text} style={styles.text}>
-        {label ?? status.toUpperCase()}
+      <AppText variant="label" color={palette.text}>
+        {label ?? DEFAULT_LABEL[status]}
       </AppText>
     </View>
   );
 }
 
-function getPalette(status: DueStatus) {
-  if (status === 'paid') {
-    return { background: colors.successSoft, text: colors.success };
-  }
-  if (status === 'overdue') {
-    return { background: colors.dangerSoft, text: colors.danger };
-  }
-  return { background: colors.warningSoft, text: colors.warning };
-}
+const PALETTE: Record<DueStatus, { background: string; text: string }> = {
+  paid: { background: colors.successSoft, text: colors.success },
+  overdue: { background: colors.dangerSoft, text: colors.danger },
+  unpaid: { background: colors.unpaidSoft, text: colors.textMuted },
+};
 
 const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
     borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 5,
     alignSelf: 'flex-start',
   },
   dot: {
-    width: 5,
-    height: 5,
+    width: 6,
+    height: 6,
     borderRadius: 3,
-  },
-  text: {
-    fontSize: 10,
   },
 });

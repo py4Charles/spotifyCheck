@@ -15,16 +15,23 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
-        <Ionicons name="warning-outline" size={26} color={colors.danger} />
+        <Ionicons name="cloud-offline-outline" size={26} color={colors.danger} />
       </View>
-      <AppText variant="heading" align="center">
-        Couldn’t load this
+      <AppText variant="title" align="center">
+        Couldn’t load your plan
       </AppText>
-      <AppText variant="body" color={colors.textMuted} align="center">
+      <AppText variant="body" color={colors.textMuted} align="center" style={styles.message}>
         {message}
       </AppText>
       {onRetry ? (
-        <Button title="Try again" variant="secondary" onPress={onRetry} fullWidth={false} />
+        <Button
+          title="Try again"
+          icon="refresh"
+          variant="secondary"
+          onPress={onRetry}
+          fullWidth={false}
+          style={styles.action}
+        />
       ) : null}
     </View>
   );
@@ -40,12 +47,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   icon: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.lg,
+    width: 60,
+    height: 60,
+    borderRadius: radii.pill,
     backgroundColor: colors.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
+  },
+  message: {
+    maxWidth: 300,
+  },
+  action: {
+    marginTop: spacing.md,
   },
 });

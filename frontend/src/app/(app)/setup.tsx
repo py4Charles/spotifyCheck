@@ -8,6 +8,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
+import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { queryKeys, useViewer } from '@/hooks/useAppData';
 import { useCreateGroup } from '@/hooks/useMutations';
@@ -78,15 +79,18 @@ export default function SetupScreen() {
     <Screen contentStyle={styles.content} edges={['top', 'bottom']}>
       <View style={styles.hero}>
         <View style={styles.icon}>
-          <Ionicons name="people" size={28} color={colors.primary} />
+          <Ionicons name="pie-chart" size={26} color={colors.onPrimary} />
         </View>
-        <AppText variant="title">Set up your plan</AppText>
+        <AppText variant="title" accessibilityRole="header">
+          Set up your plan
+        </AppText>
         <AppText variant="body" color={colors.textMuted}>
-          Add the Spotify plan you share. You can invite members and start a billing cycle next.
+          Tell us what the plan you share costs. Next you can add the people on it and start a
+          billing cycle.
         </AppText>
       </View>
 
-      <Card style={styles.card}>
+      <Card tone="hero" style={styles.card}>
         <Field
           label="Plan name"
           value={name}
@@ -114,6 +118,8 @@ export default function SetupScreen() {
               return (
                 <Pressable
                   key={option}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
                   onPress={() => setCurrency(option)}
                   style={({ pressed }) => [
                     styles.chip,
@@ -121,7 +127,7 @@ export default function SetupScreen() {
                     pressed && styles.chipPressed,
                   ]}
                 >
-                  <AppText variant="caption" color={active ? colors.background : colors.textMuted}>
+                  <AppText variant="caption" color={active ? colors.onPrimary : colors.textMuted}>
                     {option}
                   </AppText>
                 </Pressable>
@@ -144,35 +150,33 @@ export default function SetupScreen() {
         />
       </Card>
 
-      <View style={styles.note}>
-        <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
-        <AppText variant="caption" color={colors.textMuted} style={styles.noteText}>
-          Grace period is set to {DEFAULT_GRACE_DAYS} days and reminders start{' '}
-          {DEFAULT_REMINDER_DAYS_BEFORE} days before the due date. You can change these in Settings.
-        </AppText>
-      </View>
+      <Notice
+        plain
+        message={`Reminders start ${DEFAULT_REMINDER_DAYS_BEFORE} days before the due date, with a ${DEFAULT_GRACE_DAYS}-day grace period. You can change both in Settings.`}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
-    paddingTop: spacing.lg,
+    paddingTop: spacing.xxl,
   },
   hero: {
     gap: spacing.sm,
   },
   icon: {
-    width: 58,
-    height: 58,
-    borderRadius: radii.lg,
-    backgroundColor: colors.primarySoft,
+    width: 56,
+    height: 56,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: spacing.sm,
   },
   card: {
     gap: spacing.lg,
+    padding: spacing.xl,
   },
   currencyBlock: {
     gap: spacing.sm,
@@ -183,12 +187,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   chip: {
+    minHeight: 40,
+    justifyContent: 'center',
     borderRadius: radii.pill,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.lg,
   },
   chipActive: {
     backgroundColor: colors.primary,
@@ -196,13 +201,5 @@ const styles = StyleSheet.create({
   },
   chipPressed: {
     opacity: 0.8,
-  },
-  note: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
-  },
-  noteText: {
-    flex: 1,
   },
 });

@@ -1,34 +1,32 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { colors, radii, spacing } from '@/lib/theme';
+import { colors, spacing } from '@/lib/theme';
 
 import type { GroupMember } from '@/types';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
+import { Badge } from './Badge';
 
 type MemberRowProps = {
   member: GroupMember;
   right?: ReactNode;
+  last?: boolean;
 };
 
-export function MemberRow({ member, right }: MemberRowProps) {
+export function MemberRow({ member, right, last = false }: MemberRowProps) {
+  const joined = Boolean(member.user_id);
+
   return (
-    <View style={styles.row}>
-      <Avatar name={member.display_name} tone={member.role === 'owner' ? 'green' : 'neutral'} />
+    <View style={[styles.row, !last && styles.divided]}>
+      <Avatar name={member.display_name} muted={!joined} />
       <View style={styles.copy}>
         <View style={styles.nameRow}>
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.name}>
             {member.display_name}
           </AppText>
-          {member.role === 'owner' ? (
-            <View style={styles.badge}>
-              <AppText variant="tiny" color={colors.primary} style={styles.badgeText}>
-                OWNER
-              </AppText>
-            </View>
-          ) : null}
+          {member.role === 'owner' ? <Badge label="Owner" tone="gold" /> : null}
         </View>
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
           {member.email}
@@ -44,6 +42,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  divided: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   copy: {
     flex: 1,
@@ -56,14 +59,5 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-  },
-  badge: {
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-  },
-  badgeText: {
-    fontSize: 9,
   },
 });

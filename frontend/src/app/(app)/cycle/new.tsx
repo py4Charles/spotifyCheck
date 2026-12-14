@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -7,7 +6,9 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
+import { Notice } from '@/components/Notice';
 import { PageHeader } from '@/components/PageHeader';
+import { PotBar } from '@/components/PotBar';
 import { Screen } from '@/components/Screen';
 import { useMembers, useViewer } from '@/hooks/useAppData';
 import { useCreateCycle } from '@/hooks/useMutations';
@@ -20,7 +21,7 @@ import {
 } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { centsToInput, formatMoney, parseMoneyToCents } from '@/lib/format';
-import { colors, spacing } from '@/lib/theme';
+import { colors, radii, spacing } from '@/lib/theme';
 import type { Group } from '@/types';
 
 export default function NewCycleScreen() {
@@ -102,24 +103,28 @@ function NewCycleForm({ group }: { group: Group }) {
         showBack
       />
 
-      <Card style={styles.card}>
+      <Card tone="hero" style={styles.card}>
         <Field label="Cycle label" value={label} onChangeText={setLabel} placeholder="November 2026" />
-        <Field
-          label="Period start"
-          value={periodStart}
-          onChangeText={setPeriodStart}
-          placeholder="2026-11-01"
-          keyboardType="numbers-and-punctuation"
-          helper="YYYY-MM-DD"
-        />
-        <Field
-          label="Period end"
-          value={periodEnd}
-          onChangeText={setPeriodEnd}
-          placeholder="2026-11-30"
-          keyboardType="numbers-and-punctuation"
-          helper="YYYY-MM-DD"
-        />
+        <View style={styles.rowFields}>
+          <Field
+            label="Period start"
+            value={periodStart}
+            onChangeText={setPeriodStart}
+            placeholder="2026-11-01"
+            keyboardType="numbers-and-punctuation"
+            helper="YYYY-MM-DD"
+            containerStyle={styles.rowField}
+          />
+          <Field
+            label="Period end"
+            value={periodEnd}
+            onChangeText={setPeriodEnd}
+            placeholder="2026-11-30"
+            keyboardType="numbers-and-punctuation"
+            helper="YYYY-MM-DD"
+            containerStyle={styles.rowField}
+          />
+        </View>
         <Field
           label="Due date"
           value={dueDate}
@@ -138,30 +143,30 @@ function NewCycleForm({ group }: { group: Group }) {
         />
 
         <View style={styles.preview}>
-          <View style={styles.previewIcon}>
-            <Ionicons name="people-outline" size={21} color={colors.primary} />
-          </View>
-          <View style={styles.previewCopy}>
-            <AppText variant="bodyStrong">
-              {members.length > 0
-                ? `${formatMoney(shareCents, group.currency)} each`
-                : 'Add members to split this cycle'}
-            </AppText>
-            <AppText variant="caption" color={colors.textMuted}>
-              {members.length > 0
-                ? `${members.length} active members · equal split`
-                : 'Go to Members and add everyone first.'}
-            </AppText>
-          </View>
+          {members.length > 0 ? (
+            <>
+              <AppText variant="caption" color={colors.textMuted}>
+                Split equally between {members.length} {members.length === 1 ? 'person' : 'people'}
+              </AppText>
+              <AppText variant="title" color={colors.primary}>
+                {formatMoney(shareCents, group.currency)} each
+              </AppText>
+              <PotBar segments={members.map(() => 'unpaid' as const)} height={8} />
+            </>
+          ) : (
+            <>
+              <AppText variant="bodyStrong">Add members to split this cycle</AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                Go to Members and add everyone on the plan first.
+              </AppText>
+            </>
+          )}
         </View>
 
-        <View style={styles.note}>
-          <Ionicons name="information-circle-outline" size={17} color={colors.textMuted} />
-          <AppText variant="caption" color={colors.textMuted} style={styles.noteText}>
-            Your own share is marked paid automatically. Past cycles keep their original member count
-            and split.
-          </AppText>
-        </View>
+        <Notice
+          plain
+          message="Your own share is marked paid automatically. Past cycles keep their original split."
+        />
 
         {error ? (
           <AppText variant="caption" color={colors.danger}>
@@ -183,32 +188,19 @@ function NewCycleForm({ group }: { group: Group }) {
 const styles = StyleSheet.create({
   card: {
     gap: spacing.lg,
+    padding: spacing.xl,
+  },
+  rowFields: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  rowField: {
+    flex: 1,
   },
   preview: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 14,
-    padding: spacing.md,
-  },
-  previewIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  note: {
-    flexDirection: 'row',
     gap: spacing.sm,
-  },
-  noteText: {
-    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
   },
 });

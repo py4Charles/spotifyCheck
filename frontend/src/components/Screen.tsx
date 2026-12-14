@@ -14,7 +14,7 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/lib/theme';
 
-import { AppText } from './AppText';
+import { Notice } from './Notice';
 
 type ScreenProps = PropsWithChildren<{
   scroll?: boolean;
@@ -76,11 +76,11 @@ export function Screen({
 
 function OfflineBanner() {
   return (
-    <View style={styles.offline}>
-      <AppText variant="caption" color={colors.warning}>
-        Offline — showing the last synced data. Changes need internet.
-      </AppText>
-    </View>
+    <Notice
+      tone="warning"
+      icon="cloud-offline-outline"
+      message="You’re offline. Showing the last synced data, and changes will need a connection."
+    />
   );
 }
 
@@ -93,16 +93,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.huge,
     gap: spacing.lg,
-  },
-  offline: {
-    backgroundColor: colors.warningSoft,
-    borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
   },
 });

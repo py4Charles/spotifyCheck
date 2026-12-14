@@ -39,7 +39,7 @@ export async function registerForPushNotificationsAsync(): Promise<string> {
       name: 'Payment reminders',
       importance: AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#1DB954',
+      lightColor: '#FFC247',
       sound: 'default',
     });
   }

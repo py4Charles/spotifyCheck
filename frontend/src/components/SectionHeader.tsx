@@ -13,9 +13,16 @@ type SectionHeaderProps = {
 export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
   return (
     <View style={styles.row}>
-      <AppText variant="heading">{title}</AppText>
+      <AppText variant="heading" accessibilityRole="header">
+        {title}
+      </AppText>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8} style={({ pressed }) => pressed && styles.pressed}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onAction}
+          hitSlop={12}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
           <AppText variant="caption" color={colors.primary}>
             {actionLabel}
           </AppText>
@@ -28,11 +35,12 @@ export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderPro
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: spacing.md,
+    marginTop: spacing.sm,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
 });

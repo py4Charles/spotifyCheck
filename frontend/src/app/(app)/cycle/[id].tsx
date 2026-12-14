@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -11,8 +10,11 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { PageHeader } from '@/components/PageHeader';
-import { ProgressBar } from '@/components/ProgressBar';
+import { Notice } from '@/components/Notice';
+import { PotBar } from '@/components/PotBar';
 import { Screen } from '@/components/Screen';
+import { SectionHeader } from '@/components/SectionHeader';
+import { Stat } from '@/components/Stat';
 import { StatusPill } from '@/components/StatusPill';
 import { useCycle, useCycleDues, useMembers, useViewer } from '@/hooks/useAppData';
 import { useRecordPayment } from '@/hooks/useMutations';
@@ -20,7 +22,7 @@ import { dueStatus, dueStatusLabel } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { formatDate, formatMoney } from '@/lib/format';
 import { summarizeCycles } from '@/lib/summaries';
-import { colors, radii, spacing } from '@/lib/theme';
+import { colors, spacing } from '@/lib/theme';
 
 export default function CycleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -86,92 +88,53 @@ export default function CycleDetailScreen() {
     }
   }
 
-  const progress = summary && summary.totalCents > 0 ? summary.paidCents / summary.totalCents : 0;
+  const segments = dues.map((due) => dueStatus(due, cycle, group.grace_days));
+  const percent =
+    summary && summary.totalCents > 0 ? Math.round((summary.paidCents / summary.totalCents) * 100) : 0;
+  const myStatus = myDue ? dueStatus(myDue, cycle, group.grace_days) : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <PageHeader
         title={cycle.label}
-        subtitle={`${formatDate(cycle.period_start)} – ${formatDate(cycle.period_end)}`}
+        subtitle={`${formatDate(cycle.period_start, 'd MMM')} to ${formatDate(cycle.period_end, 'd MMM yyyy')}`}
         showBack
       />
 
       {isOwner && summary ? (
         <>
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryTop}>
-              <View style={styles.summaryCopy}>
-                <AppText variant="tiny" color={colors.textFaint}>
-                  COLLECTED
-                </AppText>
-                <AppText variant="hero" color={colors.primary}>
-                  {formatMoney(summary.paidCents, group.currency)}
-                </AppText>
-                <AppText variant="caption" color={colors.textMuted}>
-                  of {formatMoney(summary.totalCents, group.currency)}
-                </AppText>
-              </View>
-              <View style={styles.counts}>
-                <View style={[styles.count, styles.paidCount]}>
-                  <AppText variant="heading" color={colors.primary}>
-                    {summary.paidCount}
-                  </AppText>
-                  <AppText variant="tiny" color={colors.primary}>
-                    PAID
-                  </AppText>
-                </View>
-                <View style={[styles.count, styles.dueCount]}>
-                  <AppText variant="heading" color={colors.warning}>
-                    {summary.unpaidCount}
-                  </AppText>
-                  <AppText variant="tiny" color={colors.warning}>
-                    UNPAID
-                  </AppText>
-                </View>
-              </View>
-            </View>
-            <ProgressBar value={progress} />
-            <View style={styles.progressLabels}>
-              <AppText variant="caption" color={colors.textMuted}>
-                {Math.round(progress * 100)}% collected
+          <Card tone="hero" style={styles.hero}>
+            <View style={styles.heroAmount}>
+              <AppText variant="hero" color={colors.primary}>
+                {formatMoney(summary.paidCents, group.currency)}
               </AppText>
-              <AppText variant="caption" color={colors.textMuted}>
-                Due {formatDate(cycle.due_date)}
+              <AppText variant="body" color={colors.textMuted}>
+                collected of {formatMoney(summary.totalCents, group.currency)}, {percent}%
               </AppText>
             </View>
-          </Card>
-
-          <Card style={styles.detailsCard}>
-            <DetailRow label="Cycle total" value={formatMoney(cycle.total_cents, group.currency)} />
-            <DetailRow
-              label="Equal share"
-              value={formatMoney(cycle.share_cents, group.currency)}
-            />
-            <DetailRow label="Members" value={String(cycle.member_count)} />
-            <DetailRow label="Due date" value={formatDate(cycle.due_date)} />
-            <DetailRow label="Grace period" value={`${group.grace_days} days`} />
-            <DetailRow
-              label="Overdue"
-              value={String(summary.overdueCount)}
-              valueColor={summary.overdueCount > 0 ? colors.danger : colors.text}
-            />
-          </Card>
-
-          <Card style={styles.dueList}>
-            <View style={styles.listHeader}>
-              <AppText variant="heading">Payments</AppText>
-              <AppText variant="caption" color={colors.textMuted}>
-                {dues.length} {dues.length === 1 ? 'member' : 'members'}
-              </AppText>
-            </View>
-            {dues.length === 0 ? (
-              <EmptyState
-                icon="receipt-outline"
-                title="No dues"
-                message="This cycle has no payment records."
+            <PotBar segments={segments} height={12} />
+            <View style={styles.stats}>
+              <Stat label="Paid" value={String(summary.paidCount)} valueColor={colors.success} />
+              <Stat
+                label="Still to pay"
+                value={String(summary.unpaidCount - summary.overdueCount)}
               />
+              <Stat
+                label="Overdue"
+                value={String(summary.overdueCount)}
+                valueColor={summary.overdueCount > 0 ? colors.danger : colors.text}
+              />
+            </View>
+          </Card>
+
+          <SectionHeader title="Payments" />
+          <Card style={styles.list}>
+            {dues.length === 0 ? (
+              <AppText variant="body" color={colors.textMuted} style={styles.listEmpty}>
+                This cycle has no payment records.
+              </AppText>
             ) : (
-              dues.map((due) => {
+              dues.map((due, index) => {
                 const member = membersById.get(due.member_id);
                 if (!member) return null;
                 return (
@@ -184,6 +147,7 @@ export default function CycleDetailScreen() {
                     currency={group.currency}
                     isOwner
                     loading={pendingDueId === due.id}
+                    last={index === dues.length - 1}
                     onToggle={
                       member.role === 'owner'
                         ? undefined
@@ -194,139 +158,92 @@ export default function CycleDetailScreen() {
               })
             )}
           </Card>
+
+          <SectionHeader title="Details" />
+          <Card style={styles.details}>
+            <DetailRow label="Cycle total" value={formatMoney(cycle.total_cents, group.currency)} />
+            <DetailRow label="Each share" value={formatMoney(cycle.share_cents, group.currency)} />
+            <DetailRow label="Split between" value={`${cycle.member_count} people`} />
+            <DetailRow label="Due date" value={formatDate(cycle.due_date)} />
+            <DetailRow label="Grace period" value={`${group.grace_days} days`} last />
+          </Card>
+        </>
+      ) : myDue && myStatus ? (
+        <>
+          <Card tone="hero" style={styles.hero}>
+            <View style={styles.heroTop}>
+              <AppText variant="bodyStrong" color={colors.textMuted}>
+                Your share
+              </AppText>
+              <StatusPill
+                status={myStatus}
+                label={dueStatusLabel(myStatus, cycle, group.grace_days)}
+              />
+            </View>
+            <AppText variant="hero" color={myStatus === 'paid' ? colors.success : colors.primary}>
+              {formatMoney(myDue.amount_cents, group.currency)}
+            </AppText>
+            {myDue.paid_at ? (
+              <Notice
+                tone="success"
+                icon="checkmark-circle"
+                message={`Recorded as paid on ${formatDate(myDue.paid_at)}.`}
+              />
+            ) : (
+              <Notice
+                icon="information-circle-outline"
+                message="The plan owner records payments. Contact them if this looks wrong."
+                style={styles.heroNotice}
+              />
+            )}
+          </Card>
+
+          <Card style={styles.details}>
+            <DetailRow label="Due date" value={formatDate(cycle.due_date)} />
+            <DetailRow label="Cycle total" value={formatMoney(cycle.total_cents, group.currency)} />
+            <DetailRow label="Split between" value={`${cycle.member_count} people`} />
+            <DetailRow label="Grace period" value={`${group.grace_days} days`} last />
+          </Card>
         </>
       ) : (
-        <>
-          {myDue ? (
-            <Card style={styles.memberCard}>
-              <View style={styles.memberTop}>
-                <View style={styles.memberCopy}>
-                  <AppText variant="tiny" color={colors.textFaint}>
-                    YOUR SHARE
-                  </AppText>
-                  <AppText variant="hero" color={colors.primary}>
-                    {formatMoney(myDue.amount_cents, group.currency)}
-                  </AppText>
-                </View>
-                <StatusPill
-                  status={dueStatus(myDue, cycle, group.grace_days)}
-                  label={dueStatusLabel(
-                    dueStatus(myDue, cycle, group.grace_days),
-                    cycle,
-                    group.grace_days,
-                  )}
-                />
-              </View>
-              <View style={styles.divider} />
-              <DetailRow label="Due date" value={formatDate(cycle.due_date)} />
-              <DetailRow label="Cycle total" value={formatMoney(cycle.total_cents, group.currency)} />
-              <DetailRow
-                label="Equal share"
-                value={formatMoney(cycle.share_cents, group.currency)}
-              />
-              <DetailRow label="Grace period" value={`${group.grace_days} days`} />
-              {myDue.paid_at ? (
-                <View style={styles.paidNote}>
-                  <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                  <AppText variant="caption" color={colors.primary}>
-                    Recorded as paid on {formatDate(myDue.paid_at)}
-                  </AppText>
-                </View>
-              ) : (
-                <View style={styles.paidNote}>
-                  <Ionicons name="information-circle" size={18} color={colors.warning} />
-                  <AppText variant="caption" color={colors.textMuted}>
-                    The plan owner records payments. Contact them if this looks wrong.
-                  </AppText>
-                </View>
-              )}
-            </Card>
-          ) : (
-            <EmptyState
-              icon="receipt-outline"
-              title="No due for this cycle"
-              message="You don’t have a payment record for this cycle."
-            />
-          )}
-        </>
+        <EmptyState
+          icon="receipt-outline"
+          title="No share for this cycle"
+          message="You don’t have a payment record for this cycle."
+        />
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  summaryCard: {
-    gap: spacing.md,
+  hero: {
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
-  summaryTop: {
+  heroTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  summaryCopy: {
-    flex: 1,
+  heroAmount: {
     gap: 2,
   },
-  counts: {
+  heroNotice: {
+    backgroundColor: colors.surface,
+  },
+  stats: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.lg,
   },
-  count: {
-    alignItems: 'center',
-    gap: 1,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minWidth: 58,
+  list: {
+    paddingVertical: spacing.xs,
   },
-  paidCount: {
-    backgroundColor: colors.primarySoft,
+  listEmpty: {
+    paddingVertical: spacing.md,
   },
-  dueCount: {
-    backgroundColor: colors.warningSoft,
-  },
-  progressLabels: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  detailsCard: {
-    gap: 0,
-  },
-  dueList: {
-    gap: spacing.sm,
-  },
-  listHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  memberCard: {
-    gap: spacing.md,
-  },
-  memberTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  memberCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  paidNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.md,
-    padding: spacing.md,
+  details: {
+    paddingVertical: spacing.xs,
   },
 });

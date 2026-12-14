@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -7,13 +6,15 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
+import { LogoMark } from '@/components/LogoMark';
+import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { useAuth } from '@/lib/auth';
 import { APP_NAME } from '@/lib/constants';
 import { isSupabaseConfigured } from '@/lib/env';
 import { errorMessage } from '@/lib/errors';
 import { normalizePhone } from '@/lib/phone';
-import { colors, radii, spacing } from '@/lib/theme';
+import { colors, fonts, spacing } from '@/lib/theme';
 
 export default function SignInScreen() {
   const { user, sendOtp, verifyOtp } = useAuth();
@@ -107,34 +108,28 @@ export default function SignInScreen() {
   return (
     <Screen contentStyle={styles.content} edges={['top', 'bottom']}>
       <View style={styles.brand}>
-        <View style={styles.logo}>
-          <Ionicons name="musical-notes" size={34} color={colors.background} />
+        <View style={styles.wordmark}>
+          <LogoMark size={40} />
+          <AppText variant="heading">{APP_NAME}</AppText>
         </View>
-        <AppText variant="hero" align="center">
-          {APP_NAME}
+        <AppText variant="hero" accessibilityRole="header" style={styles.headline}>
+          See who’s paid for the family plan.
         </AppText>
-        <AppText variant="body" color={colors.textMuted} align="center" style={styles.tagline}>
-          The calm way to track your shared Spotify plan payments.
+        <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
+          Split the monthly cost, track each share and send reminders, without the group chat.
         </AppText>
       </View>
 
       {!isSupabaseConfigured ? (
-        <Card style={styles.warningCard}>
-          <AppText variant="bodyStrong" color={colors.warning}>
-            Supabase is not connected
-          </AppText>
-          <AppText variant="caption" color={colors.textMuted}>
-            Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to frontend/.env, then
-            restart the app.
-          </AppText>
-        </Card>
+        <Notice
+          tone="warning"
+          icon="construct-outline"
+          message="Supabase isn’t connected. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to frontend/.env, then restart the app."
+        />
       ) : null}
 
       {step === 'code' ? (
-        <Card style={styles.card}>
-          <View style={styles.icon}>
-            <Ionicons name="chatbubble-ellipses-outline" size={26} color={colors.primary} />
-          </View>
+        <Card tone="hero" style={styles.card}>
           <View style={styles.cardHeader}>
             <AppText variant="heading">Enter your code</AppText>
             <AppText variant="body" color={colors.textMuted}>
@@ -197,10 +192,10 @@ export default function SignInScreen() {
           </View>
         </Card>
       ) : (
-        <Card style={styles.card}>
+        <Card tone="hero" style={styles.card}>
           <View style={styles.cardHeader}>
             <AppText variant="heading">Sign in</AppText>
-            <AppText variant="caption" color={colors.textMuted}>
+            <AppText variant="body" color={colors.textMuted}>
               We&apos;ll text you a one-time code. No password needed.
             </AppText>
           </View>
@@ -257,8 +252,8 @@ export default function SignInScreen() {
         </Card>
       )}
 
-      <AppText variant="caption" color={colors.textFaint} align="center" style={styles.footer}>
-        Invite-only. Payments are recorded manually by the plan owner.
+      <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
+        Invite only. Ask your plan owner to add your email first.
       </AppText>
     </Screen>
   );
@@ -270,46 +265,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxl,
+    gap: spacing.xl,
   },
   brand: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
+    gap: spacing.md,
   },
-  logo: {
-    width: 74,
-    height: 74,
-    borderRadius: radii.xl,
-    backgroundColor: colors.primary,
+  wordmark: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-    transform: [{ rotate: '-6deg' }],
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  headline: {
+    maxWidth: 340,
   },
   tagline: {
-    maxWidth: 290,
+    maxWidth: 320,
   },
   card: {
     gap: spacing.lg,
+    padding: spacing.xl,
   },
   cardHeader: {
     gap: spacing.xs,
   },
-  warningCard: {
-    gap: spacing.sm,
-    borderColor: colors.warning,
-    backgroundColor: colors.warningSoft,
-  },
-  icon: {
-    width: 54,
-    height: 54,
-    borderRadius: radii.lg,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   codeInput: {
-    letterSpacing: 8,
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 22,
+    letterSpacing: 10,
     textAlign: 'center',
   },
   codeActions: {
@@ -318,6 +301,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   footer: {
-    marginTop: spacing.sm,
+    paddingHorizontal: spacing.xs,
   },
 });

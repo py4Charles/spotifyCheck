@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { DetailRow } from '@/components/DetailRow';
 import { Field } from '@/components/Field';
+import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { useViewer } from '@/hooks/useAppData';
@@ -18,7 +19,7 @@ import { useAuth } from '@/lib/auth';
 import { APP_NAME } from '@/lib/constants';
 import { errorMessage } from '@/lib/errors';
 import { centsToInput, formatMoney, parseMoneyToCents } from '@/lib/format';
-import { colors, spacing } from '@/lib/theme';
+import { colors, radii, spacing } from '@/lib/theme';
 import type { Group, Viewer } from '@/types';
 
 export default function SettingsScreen() {
@@ -129,12 +130,10 @@ function SettingsForm({
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <AppText variant="title">Settings</AppText>
-        <AppText variant="caption" color={colors.textMuted}>
-          {isOwner ? 'Manage your plan and reminders' : 'Your account and reminders'}
-        </AppText>
-      </View>
+      <PageHeader
+        title="Settings"
+        subtitle={isOwner ? 'Your plan, reminders and account' : 'Your reminders and account'}
+      />
 
       <SectionHeader title="Plan" />
       {isOwner ? (
@@ -190,7 +189,7 @@ function SettingsForm({
           />
         </Card>
       ) : (
-        <Card style={styles.card}>
+        <Card style={styles.rows}>
           <DetailRow label="Plan" value={group.name} />
           <DetailRow
             label="Monthly total"
@@ -198,7 +197,7 @@ function SettingsForm({
           />
           <DetailRow label="Grace period" value={`${group.grace_days} days`} />
           <DetailRow label="Reminder" value={`${group.reminder_days_before} days before`} />
-          <DetailRow label="Timezone" value={group.timezone} />
+          <DetailRow label="Timezone" value={group.timezone} last />
         </Card>
       )}
 
@@ -206,12 +205,12 @@ function SettingsForm({
       <Card style={styles.notificationCard}>
         <View style={styles.notificationCopy}>
           <View style={styles.notificationIcon}>
-            <Ionicons name="notifications-outline" size={22} color={colors.primary} />
+            <Ionicons name="notifications" size={20} color={colors.primary} />
           </View>
           <View style={styles.notificationText}>
             <AppText variant="bodyStrong">Payment reminders</AppText>
             <AppText variant="caption" color={colors.textMuted}>
-              Get a push before the due date, on the due date, and daily while overdue.
+              A push before the due date, on the day, and once a day while a share is overdue.
             </AppText>
           </View>
         </View>
@@ -225,28 +224,32 @@ function SettingsForm({
       </Card>
 
       <SectionHeader title="Account" />
-      <Card style={styles.card}>
+      <Card style={styles.rows}>
         <DetailRow label="Email" value={viewer.email} />
         <DetailRow label="Role" value={isOwner ? 'Plan owner' : 'Member'} />
-        <DetailRow label="App" value={`${APP_NAME} v${Constants.expoConfig?.version ?? '1.0.0'}`} />
+        <DetailRow
+          label="App version"
+          value={`${APP_NAME} ${Constants.expoConfig?.version ?? '1.0.0'}`}
+          last
+        />
       </Card>
 
       <Button title="Sign out" variant="danger" icon="log-out-outline" onPress={handleSignOut} />
 
       <AppText variant="caption" color={colors.textFaint} align="center" style={styles.footer}>
-        Payments are recorded manually. {APP_NAME} does not connect to Spotify billing.
+        {APP_NAME} doesn’t connect to Spotify billing. The plan owner records each payment by hand.
       </AppText>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: 2,
-    paddingTop: spacing.sm,
-  },
   card: {
     gap: spacing.lg,
+    padding: spacing.xl,
+  },
+  rows: {
+    paddingVertical: spacing.xs,
   },
   rowFields: {
     flexDirection: 'row',
@@ -257,6 +260,7 @@ const styles = StyleSheet.create({
   },
   notificationCard: {
     gap: spacing.lg,
+    padding: spacing.xl,
   },
   notificationCopy: {
     flexDirection: 'row',
@@ -265,7 +269,7 @@ const styles = StyleSheet.create({
   notificationIcon: {
     width: 46,
     height: 46,
-    borderRadius: 23,
+    borderRadius: radii.pill,
     backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',

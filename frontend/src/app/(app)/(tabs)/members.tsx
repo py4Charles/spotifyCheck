@@ -4,12 +4,16 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
+import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { EmptyState } from '@/components/EmptyState';
 import { Field } from '@/components/Field';
 import { MemberRow } from '@/components/MemberRow';
+import { Notice } from '@/components/Notice';
+import { PageHeader } from '@/components/PageHeader';
 import { Screen } from '@/components/Screen';
+import { Stat } from '@/components/Stat';
 import { useMembers, useViewer } from '@/hooks/useAppData';
 import { useAddMember, useRemoveMember } from '@/hooks/useMutations';
 import { errorMessage } from '@/lib/errors';
@@ -81,51 +85,35 @@ export default function MembersScreen() {
     );
   }
 
+  const pendingCount = members.filter((member) => !member.user_id).length;
+
   return (
     <Screen refreshing={membersQuery.isRefetching} onRefresh={() => void membersQuery.refetch()}>
-      <View style={styles.header}>
-        <View style={styles.headerCopy}>
-          <AppText variant="title">Members</AppText>
-          <AppText variant="caption" color={colors.textMuted}>
-            {members.length} on {group.name}
-          </AppText>
-        </View>
-        <Pressable
-          onPress={() => setShowForm((value) => !value)}
-          style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
-        >
-          <Ionicons
-            name={showForm ? 'close' : 'person-add-outline'}
-            size={19}
-            color={colors.background}
-          />
-        </Pressable>
-      </View>
-
-      <Card style={styles.summaryCard}>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <AppText variant="tiny" color={colors.textFaint}>
-              PLAN TOTAL
-            </AppText>
-            <AppText variant="heading">{formatMoney(group.plan_cost_cents, group.currency)}</AppText>
-          </View>
-          <View style={styles.summaryItem}>
-            <AppText variant="tiny" color={colors.textFaint}>
-              EQUAL SHARE
-            </AppText>
-            <AppText variant="heading" color={colors.primary}>
-              {formatMoney(shareCents, group.currency)}
-            </AppText>
-          </View>
-        </View>
-        <AppText variant="caption" color={colors.textMuted}>
-          Shares are recalculated when a cycle is created. Past cycles keep their original split.
-        </AppText>
-      </Card>
+      <PageHeader
+        title="Members"
+        subtitle={`${members.length} ${members.length === 1 ? 'person' : 'people'} on ${group.name}`}
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showForm ? 'Close the add member form' : 'Add a member'}
+            onPress={() => setShowForm((value) => !value)}
+            style={({ pressed }) => [
+              styles.addButton,
+              showForm && styles.addButtonOpen,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name={showForm ? 'close' : 'person-add'}
+              size={19}
+              color={showForm ? colors.text : colors.onPrimary}
+            />
+          </Pressable>
+        }
+      />
 
       {showForm ? (
-        <Card style={styles.formCard}>
+        <Card tone="hero" style={styles.formCard}>
           <AppText variant="heading">Add a member</AppText>
           <Field
             label="Name"
@@ -146,7 +134,7 @@ export default function MembersScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             error={error ?? undefined}
-            helper="They’ll enter this email when they sign in with their phone number."
+            helper="They enter this email when they sign in with their phone number."
           />
           <Button
             title="Add member"
@@ -156,6 +144,20 @@ export default function MembersScreen() {
           />
         </Card>
       ) : null}
+
+      <Card style={styles.summaryCard}>
+        <View style={styles.summaryRow}>
+          <Stat label="Plan total" value={formatMoney(group.plan_cost_cents, group.currency)} />
+          <Stat
+            label="Each pays about"
+            value={formatMoney(shareCents, group.currency)}
+            valueColor={colors.primary}
+          />
+        </View>
+        <AppText variant="caption" color={colors.textFaint}>
+          Shares are worked out when you start a cycle. Past cycles keep their original split.
+        </AppText>
+      </Card>
 
       {membersQuery.isLoading ? (
         <Card>
@@ -174,75 +176,56 @@ export default function MembersScreen() {
       ) : (
         <Card style={styles.list}>
           {members.map((member, index) => (
-            <View key={member.id}>
-              <MemberRow
-                member={member}
-                right={
-                  <View style={styles.memberActions}>
-                    <View
-                      style={[
-                        styles.joinBadge,
-                        member.user_id ? styles.joined : styles.pending,
-                      ]}
+            <MemberRow
+              key={member.id}
+              member={member}
+              last={index === members.length - 1}
+              right={
+                <View style={styles.memberActions}>
+                  {!member.user_id ? <Badge label="Invited" /> : null}
+                  {member.role !== 'owner' ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${member.display_name}`}
+                      onPress={() => confirmRemove(member.id, member.display_name)}
+                      hitSlop={8}
+                      style={({ pressed }) => [styles.remove, pressed && styles.removePressed]}
                     >
-                      <AppText
-                        variant="tiny"
-                        color={member.user_id ? colors.primary : colors.warning}
-                        style={styles.joinText}
-                      >
-                        {member.user_id ? 'JOINED' : 'PENDING'}
-                      </AppText>
-                    </View>
-                    {member.role !== 'owner' ? (
-                      <Pressable
-                        accessibilityLabel={`Remove ${member.display_name}`}
-                        onPress={() => confirmRemove(member.id, member.display_name)}
-                        hitSlop={8}
-                        style={({ pressed }) => pressed && styles.pressed}
-                      >
-                        <Ionicons name="trash-outline" size={18} color={colors.textFaint} />
-                      </Pressable>
-                    ) : null}
-                  </View>
-                }
-              />
-              {index < members.length - 1 ? <View style={styles.divider} /> : null}
-            </View>
+                      <Ionicons name="trash-outline" size={18} color={colors.textFaint} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              }
+            />
           ))}
         </Card>
       )}
 
-      <View style={styles.note}>
-        <Ionicons name="mail-outline" size={17} color={colors.textMuted} />
-        <AppText variant="caption" color={colors.textMuted} style={styles.noteText}>
-          Pending members appear automatically once they sign in and enter the email you added.
-        </AppText>
-      </View>
+      {pendingCount > 0 ? (
+        <Notice
+          plain
+          icon="mail-outline"
+          message="Invited members join automatically once they sign in and enter the email you added."
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-  },
-  headerCopy: {
-    gap: 2,
-  },
   addButton: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: radii.pill,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addButtonOpen: {
+    backgroundColor: colors.surfaceElevated,
+  },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   summaryCard: {
     gap: spacing.md,
@@ -251,45 +234,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.lg,
   },
-  summaryItem: {
-    flex: 1,
-    gap: 2,
-  },
   formCard: {
     gap: spacing.lg,
+    padding: spacing.xl,
   },
   list: {
-    gap: spacing.md,
+    paddingVertical: spacing.xs,
   },
   memberActions: {
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
-  joinBadge: {
-    borderRadius: radii.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  joined: {
-    backgroundColor: colors.primarySoft,
-  },
-  pending: {
-    backgroundColor: colors.warningSoft,
-  },
-  joinText: {
-    fontSize: 9,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: spacing.md,
-  },
-  note: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
   },
-  noteText: {
-    flex: 1,
+  remove: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removePressed: {
+    backgroundColor: colors.surfaceElevated,
   },
 });

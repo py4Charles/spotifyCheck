@@ -10,26 +10,43 @@ import {
 
 import { colors, radii, spacing } from '@/lib/theme';
 
+type Tone = 'default' | 'hero';
+
 type CardProps = ViewProps & {
   padded?: boolean;
+  /** `hero` is the one raised surface a screen leads with. */
+  tone?: Tone;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ padded = true, style, ...props }: CardProps) {
-  return <View {...props} style={[styles.card, padded && styles.padded, style]} />;
+export function Card({ padded = true, tone = 'default', style, ...props }: CardProps) {
+  return (
+    <View
+      {...props}
+      style={[styles.card, tone === 'hero' && styles.hero, padded && styles.padded, style]}
+    />
+  );
 }
 
 type PressableCardProps = PressableProps & {
   padded?: boolean;
+  tone?: Tone;
   style?: StyleProp<ViewStyle>;
 };
 
-export function PressableCard({ padded = true, style, ...props }: PressableCardProps) {
+export function PressableCard({
+  padded = true,
+  tone = 'default',
+  style,
+  ...props
+}: PressableCardProps) {
   return (
     <Pressable
+      accessibilityRole="button"
       {...props}
       style={({ pressed }) => [
         styles.card,
+        tone === 'hero' && styles.hero,
         padded && styles.padded,
         pressed && styles.pressed,
         style,
@@ -42,15 +59,16 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
+  },
+  hero: {
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.xl,
   },
   padded: {
     padding: spacing.lg,
   },
   pressed: {
-    opacity: 0.86,
-    backgroundColor: colors.surfaceElevated,
+    opacity: 0.8,
   },
 });
