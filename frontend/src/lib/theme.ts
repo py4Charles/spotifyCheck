@@ -14,7 +14,7 @@ export const colors = {
   borderStrong: '#46508A',
   text: '#F1F2FB',
   textMuted: '#A9AED0',
-  textFaint: '#767CA6',
+  textFaint: '#9298C2',
 
   /** Gold: primary actions and money figures. */
   primary: '#FFC247',

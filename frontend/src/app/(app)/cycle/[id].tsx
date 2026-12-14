@@ -105,7 +105,13 @@ export default function CycleDetailScreen() {
         <>
           <Card tone="hero" style={styles.hero}>
             <View style={styles.heroAmount}>
-              <AppText variant="hero" color={colors.primary}>
+              <AppText
+                variant="hero"
+                color={colors.primary}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+              >
                 {formatMoney(summary.paidCents, group.currency)}
               </AppText>
               <AppText variant="body" color={colors.textMuted}>
@@ -180,7 +186,13 @@ export default function CycleDetailScreen() {
                 label={dueStatusLabel(myStatus, cycle, group.grace_days)}
               />
             </View>
-            <AppText variant="hero" color={myStatus === 'paid' ? colors.success : colors.primary}>
+            <AppText
+              variant="hero"
+              color={myStatus === 'paid' ? colors.success : colors.primary}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
               {formatMoney(myDue.amount_cents, group.currency)}
             </AppText>
             {myDue.paid_at ? (

@@ -37,7 +37,7 @@ Managing a Spotify Family plan often involves messy manual calculations, chasing
 
 ## Key Features
 
-- **Spotify-Inspired Dark Mode UI**: Clean, responsive mobile interface featuring dark tones (`#090D0A`) and Spotify accent green (`#1DB954`).
+- **Indigo-and-gold dark UI**: Clean, responsive mobile interface on a deep indigo base (`#171B33`) with a warm gold accent (`#FFC247`), mint for paid shares and coral for overdue ones. Type is set in Bricolage Grotesque and Figtree.
 - **Plan Management**:
   - Configure plan name, subscription cost, currency (supports `GHS`, `NGN`, `KES`, `ZAR`, `USD`, `EUR`, `GBP`), reminder lead days, and grace days.
   - Multi-member support with automated role designation (`owner` vs `member`).

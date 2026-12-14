@@ -262,7 +262,13 @@ function PotCard({
       </View>
 
       <View style={styles.potAmount}>
-        <AppText variant="hero" color={colors.primary}>
+        <AppText
+          variant="hero"
+          color={colors.primary}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
           {formatMoney(summary.paidCents, group.currency)}
         </AppText>
         <AppText variant="body" color={colors.textMuted}>
@@ -334,7 +340,13 @@ function MemberHome({
           </AppText>
           <StatusPill status={status} label={dueStatusLabel(status, latest.cycle, graceDays)} />
         </View>
-        <AppText variant="hero" color={paid ? colors.success : colors.primary}>
+        <AppText
+          variant="hero"
+          color={paid ? colors.success : colors.primary}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
           {formatMoney(latest.amount_cents, currency)}
         </AppText>
         <View style={styles.stats}>
