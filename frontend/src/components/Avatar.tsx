@@ -7,12 +7,12 @@ import { AppText } from './AppText';
 
 /** Each person keeps the same hue everywhere, so a group is easy to scan. */
 const HUES = [
-  { bg: '#3B3360', fg: '#C9B8FF' },
-  { bg: '#1E4152', fg: '#8FDCF0' },
-  { bg: '#4A3248', fg: '#FFB3C7' },
-  { bg: '#41402F', fg: '#F2DC8A' },
-  { bg: '#24433C', fg: '#9BE3C4' },
-  { bg: '#46363A', fg: '#FFBFA3' },
+  { bg: '#2E2A52', fg: '#C4B5FD' },
+  { bg: '#1B3A48', fg: '#7DD3FC' },
+  { bg: '#4A2C3F', fg: '#FFA9C4' },
+  { bg: '#3A3520', fg: '#FCD34D' },
+  { bg: '#1E3B34', fg: '#6EE7B7' },
+  { bg: '#3D2B27', fg: '#FDBA8C' },
 ];
 
 function hueFor(name: string) {

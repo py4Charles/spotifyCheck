@@ -1,42 +1,47 @@
 /**
  * Spoticheck design tokens.
  *
- * Direction: an indigo night base with a warm gold accent (money, and a nod to
- * kente gold). Status colours are reserved for payment state only: mint means
- * paid, coral means overdue, and unpaid stays a quiet neutral.
+ * Direction: flat dark fintech. A cool slate canvas, surfaces separated by
+ * hairline borders rather than elevation, and a single saturated amber reserved
+ * for money and primary actions. Status colours stay reserved for payment
+ * state only: green means paid, red means overdue, unpaid is a quiet neutral.
+ *
+ * Contrast floors (WCAG AA, measured against `background`): text 17.1, muted
+ * 7.0, amber 8.3, green 10.3, red 6.5, muted-on-soft 5.5. Keep those floors when
+ * changing a value.
  */
 export const colors = {
-  background: '#171B33',
-  surface: '#1F2443',
-  surfaceElevated: '#282E54',
-  surfaceMuted: '#2F3660',
-  border: '#323A66',
-  borderStrong: '#46508A',
-  text: '#F1F2FB',
-  textMuted: '#A9AED0',
-  textFaint: '#9298C2',
+  background: '#0F172A',
+  surface: '#1C2540',
+  surfaceElevated: '#232E48',
+  surfaceMuted: '#2A3654',
+  border: '#33415F',
+  borderStrong: '#4B5B78',
+  text: '#F8FAFC',
+  textMuted: '#94A3B8',
+  textFaint: '#8899B0',
 
-  /** Gold: primary actions and money figures. */
-  primary: '#FFC247',
-  primaryPressed: '#E8AC33',
-  primarySoft: '#3A3550',
-  onPrimary: '#241A05',
+  /** Amber: primary actions and money figures. */
+  primary: '#F59E0B',
+  primaryPressed: '#D97706',
+  primarySoft: '#3A2C11',
+  onPrimary: '#0F172A',
 
   /** Payment states. */
-  success: '#5BD3A2',
-  successSoft: '#1E3F49',
-  danger: '#FF8A7A',
-  dangerSoft: '#46284A',
-  unpaid: '#8A90BA',
-  unpaidSoft: '#2A3058',
+  success: '#4ADE80',
+  successSoft: '#123122',
+  danger: '#F87171',
+  dangerSoft: '#3B1E1E',
+  unpaid: '#8A94A8',
+  unpaidSoft: '#232C3F',
 
   /** System notices (offline, configuration). */
-  warning: '#FFC247',
-  warningSoft: '#3A3550',
+  warning: '#F59E0B',
+  warningSoft: '#3A2C11',
 
   black: '#000000',
   white: '#FFFFFF',
-  overlay: 'rgba(8, 10, 24, 0.72)',
+  overlay: 'rgba(2, 6, 23, 0.72)',
 };
 
 export const spacing = {
@@ -51,10 +56,10 @@ export const spacing = {
 
 /** Two radii carry hierarchy: `xl` for the hero surface, `lg` for grouped lists. */
 export const radii = {
-  sm: 10,
-  md: 14,
-  lg: 18,
-  xl: 26,
+  sm: 8,
+  md: 10,
+  lg: 14,
+  xl: 18,
   pill: 999,
 };
 

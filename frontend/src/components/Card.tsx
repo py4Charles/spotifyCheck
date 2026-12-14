@@ -58,11 +58,14 @@ export function PressableCard({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     overflow: 'hidden',
   },
   hero: {
     backgroundColor: colors.surfaceElevated,
+    borderColor: colors.border,
     borderRadius: radii.xl,
   },
   padded: {

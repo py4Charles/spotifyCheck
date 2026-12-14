@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#171B33",
+    "backgroundColor": "#0F172A",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.spoticheck.app"
@@ -17,7 +17,7 @@
       "versionCode": 1,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
-        "backgroundColor": "#171B33",
+        "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -30,7 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#171B33",
+          "backgroundColor": "#0F172A",
           "image": "./assets/splash-icon.png",
           "imageWidth": 180
         }
@@ -39,7 +39,7 @@
       [
         "expo-notifications",
         {
-          "color": "#FFC247",
+          "color": "#F59E0B",
           "defaultChannel": "payments"
         }
       ]
