@@ -17,7 +17,7 @@ import { normalizePhone } from '@/lib/phone';
 import { colors, fonts, spacing } from '@/lib/theme';
 
 export default function SignInScreen() {
-  const { user, sendOtp, verifyOtp } = useAuth();
+  const { user, sendOtp, verifyOtp, devSignIn } = useAuth();
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -90,6 +90,19 @@ export default function SignInScreen() {
     setLoading(true);
     try {
       await verifyOtp(normalizedPhone, token);
+    } catch (caught) {
+      setFormError(errorMessage(caught));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDevSignIn() {
+    if (!devSignIn) return;
+    setFormError(null);
+    setLoading(true);
+    try {
+      await devSignIn();
     } catch (caught) {
       setFormError(errorMessage(caught));
     } finally {
@@ -255,6 +268,17 @@ export default function SignInScreen() {
       <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
         Invite only. Ask your plan owner to add your email first.
       </AppText>
+
+      {devSignIn ? (
+        <Button
+          title="Dev sign-in"
+          variant="ghost"
+          icon="construct-outline"
+          loading={loading}
+          onPress={() => void handleDevSignIn()}
+          style={styles.devButton}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -302,5 +326,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: spacing.xs,
+  },
+  devButton: {
+    alignSelf: 'center',
   },
 });
