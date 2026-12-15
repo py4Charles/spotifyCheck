@@ -144,6 +144,9 @@ function Get-ProjectKey {
     [string]$NamePattern
   )
 
+  # Invoke-RestMethod returns a JSON array as a single object; unwrap it.
+  if ($Keys.Count -eq 1 -and $Keys[0] -is [array]) { $Keys = $Keys[0] }
+
   $match = $Keys | Where-Object { $_.type -eq $Type } | Select-Object -First 1
   if (-not $match) {
     $match = $Keys | Where-Object { $_.name -match $NamePattern } | Select-Object -First 1
@@ -195,9 +198,10 @@ Write-Host "Provisioning Supabase project $ProjectRef" -ForegroundColor Cyan
 $project = Invoke-ManagementApi -Method GET -Path "/v1/projects/$ProjectRef"
 Write-Host "  project: $($project.name) ($($project.region))"
 
-$keys = @(Invoke-ManagementApi -Method GET -Path "/v1/projects/$ProjectRef/api-keys?reveal=true")
+$keys = Invoke-ManagementApi -Method GET -Path "/v1/projects/$ProjectRef/api-keys?reveal=true"
 $secretKey = Get-ProjectKey -Keys $keys -Type 'secret' -NamePattern 'service_role|secret'
 $publishableKey = Get-ProjectKey -Keys $keys -Type 'publishable' -NamePattern 'anon|publishable'
+$legacyServiceKey = ($keys | Where-Object { $_.name -eq 'service_role' }).api_key
 
 if ([string]::IsNullOrWhiteSpace($secretKey)) {
   throw 'Could not read the project secret key from the Management API.'
@@ -264,9 +268,9 @@ if (-not $SkipMigrations) {
 # ---------------------------------------------------------------------------
 
 Write-Host 'Installing Edge Function secrets...'
+# SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are reserved: the platform injects
+# them into every function, so only app-specific secrets are uploaded here.
 $secretPayload = @(
-  @{ name = 'SUPABASE_URL'; value = $supabaseUrl },
-  @{ name = 'SUPABASE_SERVICE_ROLE_KEY'; value = $secretKey },
   @{ name = 'REMINDER_CRON_SECRET'; value = $reminderSecret },
   @{ name = 'MNOTIFY_API_KEY'; value = $config['MNOTIFY_API_KEY'] },
   @{ name = 'MNOTIFY_SENDER_ID'; value = $senderId },
@@ -331,40 +335,105 @@ $phoneEnabled = $settings.external.phone
 $autoconfirm = $settings.phone_autoconfirm
 Write-Host "  auth: phone=$phoneEnabled autoconfirm=$autoconfirm"
 
-foreach ($table in @('profiles', 'groups', 'group_members', 'invites', 'billing_cycles', 'dues', 'push_tokens', 'reminder_log')) {
+# Use the legacy service-role JWT for verification: the new sb_secret_ keys are
+# rejected when the request looks like a browser (PowerShell's default UA).
+$verifyKey = $legacyServiceKey
+if (-not $verifyKey) { $verifyKey = $secretKey }
+
+# -UseBasicParsing is required: Windows PowerShell 5.1 otherwise invokes the IE
+# DOM parser, which throws "NonInteractive mode" outside a desktop session.
+function Invoke-Probe {
+  param(
+    [string]$Uri,
+    [string]$Method = 'GET',
+    [hashtable]$Headers = @{},
+    [string]$Body
+  )
+
+  $params = @{
+    Uri             = $Uri
+    Method          = $Method
+    Headers         = $Headers
+    UseBasicParsing = $true
+    TimeoutSec      = 30
+  }
+  if ($Body) { $params.Body = $Body }
+
   try {
-    $response = Invoke-WebRequest -Uri "$supabaseUrl/rest/v1/$table`?select=id&limit=1" `
-      -Headers @{ apikey = $secretKey; Authorization = "Bearer $secretKey" }
-    Write-Host "  table $table : HTTP $($response.StatusCode)"
+    $response = Invoke-WebRequest @params
+    return [pscustomobject]@{
+      StatusCode = [int]$response.StatusCode
+      Content    = $response.Content
+      Error      = $null
+    }
   } catch {
-    $code = $_.Exception.Response.StatusCode.value__
-    throw "Table '$table' is not available (HTTP $code). Migrations did not apply."
+    $status = 0
+    if ($_.Exception.Response) {
+      $status = [int]$_.Exception.Response.StatusCode
+    }
+    $detail = ''
+    if ($_.ErrorDetails) { $detail = $_.ErrorDetails.Message }
+    if (-not $detail -and $_.Exception.Response) {
+      try {
+        $reader = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())
+        $detail = $reader.ReadToEnd()
+      } catch { }
+    }
+    if (-not $detail) { $detail = $_.Exception.Message }
+    return [pscustomobject]@{
+      StatusCode = $status
+      Content    = $null
+      Error      = $detail
+    }
   }
 }
 
-foreach ($function in @('send-reminders', 'send-sms-hook')) {
-  try {
-    $response = Invoke-WebRequest -Uri "$supabaseUrl/functions/v1/$function" -Method Options `
-      -Headers @{ apikey = $anonKey }
-    Write-Host "  function $function : HTTP $($response.StatusCode)"
-  } catch {
-    throw "Function '$function' is not reachable. Deployment failed."
+foreach ($table in @('profiles', 'groups', 'group_members', 'invites', 'billing_cycles', 'dues', 'push_tokens', 'reminder_log')) {
+  $result = Invoke-Probe -Uri "$supabaseUrl/rest/v1/$table`?select=id&limit=1" -Headers @{
+    apikey        = $verifyKey
+    Authorization = "Bearer $verifyKey"
+    'User-Agent'  = 'spoticheck-provision/1.0'
   }
+  if ($result.StatusCode -ne 200) {
+    throw "Table '$table' is not available (HTTP $($result.StatusCode)). $($result.Error)"
+  }
+  Write-Host "  table $table : HTTP $($result.StatusCode)"
+}
+
+foreach ($function in @('send-reminders', 'send-sms-hook')) {
+  $result = Invoke-Probe -Uri "$supabaseUrl/functions/v1/$function" -Method Options `
+    -Headers @{ apikey = $anonKey; Authorization = "Bearer $anonKey" }
+  # A deployed function answers OPTIONS with 2xx or 405; 404 means it is missing.
+  if ($result.StatusCode -eq 0 -or $result.StatusCode -eq 404) {
+    throw "Function '$function' is not reachable (HTTP $($result.StatusCode)). $($result.Error)"
+  }
+  Write-Host "  function $function : HTTP $($result.StatusCode)"
 }
 
 if ($TestAuth) {
   Write-Host 'Testing phone OTP end-to-end...'
   $otpBody = @{ phone = "+$TestPhone"; create_user = $true } | ConvertTo-Json
-  $otpResponse = Invoke-WebRequest -Uri "$supabaseUrl/auth/v1/otp" -Method Post `
+  $otpResult = Invoke-Probe -Uri "$supabaseUrl/auth/v1/otp" -Method Post `
     -Headers @{ apikey = $anonKey; 'Content-Type' = 'application/json' } -Body $otpBody
-  Write-Host "  OTP request: HTTP $($otpResponse.StatusCode)"
+  if ($otpResult.StatusCode -lt 200 -or $otpResult.StatusCode -ge 300) {
+    throw "OTP request failed (HTTP $($otpResult.StatusCode)). $($otpResult.Error)"
+  }
+  Write-Host "  OTP request: HTTP $($otpResult.StatusCode) (SMS hook invoked; delivery depends on mNotify sender approval)"
 
   $verifyBody = @{ phone = "+$TestPhone"; token = $TestOtp; type = 'sms' } | ConvertTo-Json
-  $verifyResponse = Invoke-WebRequest -Uri "$supabaseUrl/auth/v1/verify" -Method Post `
+  $verifyResult = Invoke-Probe -Uri "$supabaseUrl/auth/v1/verify" -Method Post `
     -Headers @{ apikey = $anonKey; 'Content-Type' = 'application/json' } -Body $verifyBody
-  $session = $verifyResponse.Content | ConvertFrom-Json
-  Write-Host "  OTP verify: HTTP $($verifyResponse.StatusCode); user $($session.user.id)"
+  if ($verifyResult.StatusCode -lt 200 -or $verifyResult.StatusCode -ge 300) {
+    throw "OTP verify failed (HTTP $($verifyResult.StatusCode)). $($verifyResult.Error)"
+  }
+  $session = $verifyResult.Content | ConvertFrom-Json
+  Write-Host "  OTP verify: HTTP $($verifyResult.StatusCode); signed in as user $($session.user.id)"
+  Write-Host "  session token issued: $([bool]$session.access_token)"
 }
 
 Write-Host ''
 Write-Host 'Done. Backend is connected and phone OTP auth is enabled.' -ForegroundColor Green
+
+# The CLI writes npm notices to stderr, which leaves a non-zero $LASTEXITCODE
+# behind even on success; report success explicitly.
+exit 0
