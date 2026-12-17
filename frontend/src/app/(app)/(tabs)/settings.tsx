@@ -17,6 +17,7 @@ import { useViewer } from '@/hooks/useAppData';
 import { useEnablePushNotifications, useUpdateGroup } from '@/hooks/useMutations';
 import { useAuth } from '@/lib/auth';
 import { APP_NAME } from '@/lib/constants';
+import { confirmAction } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { centsToInput, formatMoney, parseMoneyToCents } from '@/lib/format';
 import { colors, radii, spacing } from '@/lib/theme';
@@ -108,24 +109,23 @@ function SettingsForm({
   }
 
   function handleSignOut() {
-    Alert.alert('Sign out?', 'Your plan data stays safe in the cloud.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign out',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await signOut();
-              queryClient.clear();
-              router.replace('/sign-in');
-            } catch (caught) {
-              Alert.alert('Could not sign out', errorMessage(caught));
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Sign out?',
+      message: 'Your plan data stays safe in the cloud.',
+      confirmText: 'Sign out',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await signOut();
+            queryClient.clear();
+            router.replace('/sign-in');
+          } catch (caught) {
+            Alert.alert('Could not sign out', errorMessage(caught));
+          }
+        })();
       },
-    ]);
+    });
   }
 
   return (

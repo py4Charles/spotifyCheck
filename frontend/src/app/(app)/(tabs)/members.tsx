@@ -16,6 +16,7 @@ import { Screen } from '@/components/Screen';
 import { Stat } from '@/components/Stat';
 import { useMembers, useViewer } from '@/hooks/useAppData';
 import { useAddMember, useRemoveMember } from '@/hooks/useMutations';
+import { confirmAction } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
 import { displayNameFromEmail, formatMoney } from '@/lib/format';
 import { colors, radii, spacing } from '@/lib/theme';
@@ -67,22 +68,17 @@ export default function MembersScreen() {
   }
 
   function confirmRemove(memberId: string, memberName: string) {
-    Alert.alert(
-      `Remove ${memberName}?`,
-      'They will stop appearing in new billing cycles. Past dues stay in history.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () => {
-            void removeMemberMutation.mutateAsync(memberId).catch((caught) => {
-              Alert.alert('Could not remove member', errorMessage(caught));
-            });
-          },
-        },
-      ],
-    );
+    confirmAction({
+      title: `Remove ${memberName}?`,
+      message: 'They will stop appearing in new billing cycles. Past dues stay in history.',
+      confirmText: 'Remove',
+      destructive: true,
+      onConfirm: () => {
+        void removeMemberMutation.mutateAsync(memberId).catch((caught) => {
+          Alert.alert('Could not remove member', errorMessage(caught));
+        });
+      },
+    });
   }
 
   const pendingCount = members.filter((member) => !member.user_id).length;
