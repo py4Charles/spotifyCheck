@@ -42,7 +42,8 @@
           "color": "#F59E0B",
           "defaultChannel": "payments"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
