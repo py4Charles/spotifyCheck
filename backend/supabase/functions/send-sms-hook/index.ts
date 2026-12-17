@@ -66,6 +66,7 @@ Deno.serve(async (req) => {
           message: `${otp} is your ${APP_NAME} sign-in code. It expires in 10 minutes. Never share it.`,
           is_schedule: false,
           schedule_date: '',
+          sms_type: 'otp',
         }),
         signal: AbortSignal.timeout(4000),
       },
