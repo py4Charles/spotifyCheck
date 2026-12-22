@@ -26,7 +26,11 @@ export function MemberRow({ member, right, last = false }: MemberRowProps) {
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.name}>
             {member.display_name}
           </AppText>
-          {member.role === 'owner' ? <Badge label="Owner" tone="gold" /> : null}
+          {member.role === 'owner' ? (
+            <Badge label="Owner" tone="gold" />
+          ) : !joined ? (
+            <Badge label="Invited" />
+          ) : null}
         </View>
         <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
           {member.email}

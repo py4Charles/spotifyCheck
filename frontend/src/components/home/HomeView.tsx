@@ -73,7 +73,6 @@ export function HomeView({
   );
 
   const firstName = viewer.display_name.split(' ')[0] || 'there';
-  const splitWays = activeMembers.length;
 
   return (
     <Screen contentStyle={styles.content} refreshing={refreshing} onRefresh={onRefresh}>

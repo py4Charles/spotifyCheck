@@ -49,7 +49,7 @@ font. One hero figure or headline per screen.
 | Sign in (phone + OTP) | Redesigned — split brand/form layout, 6-slot code input |
 | Setup | Redesigned — split layout, numbered onboarding steps, currency suffix |
 | Home (owner / member) | Redesigned — presentational HomeView, pot hero card, owner/member states, skeletons |
-| Members | Not yet redesigned |
+| Members | Redesigned — presentational MembersView, split hero card, inline add form, invited badges, skeletons |
 | History | Not yet redesigned |
 | Settings | Not yet redesigned |
 | Cycle detail / new cycle | Not yet redesigned |
