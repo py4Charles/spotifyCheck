@@ -16,6 +16,7 @@ All tokens live in `src/lib/theme.ts` — use them, never raw values.
 | `text` / `textMuted` / `textFaint` | Primary, secondary, helper copy |
 | `primary` (amber) | Money figures, primary buttons, the logo mark |
 | `success` / `danger` / `unpaid` | Paid / overdue / awaiting payment only |
+| `band` / `glow*` / `spotlight*` / `shimmer` | Deep band and amber light for the "at scale" section only |
 | `spacing` | 4 → 48 scale, used as the only spacing source |
 | `radii` | `lg` lists and cards, `xl` hero surface, `pill` controls |
 
@@ -23,7 +24,8 @@ All tokens live in `src/lib/theme.ts` — use them, never raw values.
 
 Bricolage Grotesque for display (hero, title, heading), Figtree for body copy.
 Every variant names its exact face; never add `fontWeight` on top of a custom
-font. One hero figure or headline per screen.
+font. `typography.stat` is reserved for the large figures in the "at scale"
+section. One hero figure or headline per screen.
 
 ## Layout rules
 
@@ -31,7 +33,8 @@ font. One hero figure or headline per screen.
 - Single-column content caps at 460px and centres on tablets.
 - Wide web (≥900px): two-column split, 1120px content cap, hairline divider.
 - One `Card tone="hero"` per screen — the surface the screen leads with.
-- Lists use hairline dividers between rows; no shadows, no gradients.
+- Lists use hairline dividers between rows; no shadows, no gradients, except
+  the soft amber glow inside the "at scale" band.
 - Amber appears at most a few times per screen; it always means money or the
   one primary action.
 
@@ -54,3 +57,9 @@ font. One hero figure or headline per screen.
 | Settings | Redesigned — presentational SettingsView, wide two-column layout, plan hero, helper copy |
 | Cycle detail | Redesigned — presentational CycleDetailView, hero with status pill, owner payment list / member share card |
 | New cycle | Redesigned — presentational NewCycleView, split desktop layout, live split preview, skeleton/empty/error states |
+
+## Sections
+
+| Section | Status |
+| --- | --- |
+| At scale (`src/sections/adapty-at-scale/AdaptyAtScale.tsx`) | Reusable presentational band — 5×3 app tile grid with amber glow and shimmer, count-up stats (grace days, reminder days, 6-digit sign-in code, zero passwords), desktop 4-column / tablet+mobile 2-column dashed stats, pointer spotlight on web, reduced-motion aware |

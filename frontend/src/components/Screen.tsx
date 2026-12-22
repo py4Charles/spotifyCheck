@@ -21,6 +21,7 @@ type ScreenProps = PropsWithChildren<{
   refreshing?: boolean;
   onRefresh?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
+  safeStyle?: StyleProp<ViewStyle>;
   edges?: Edge[];
 }>;
 
@@ -30,6 +31,7 @@ export function Screen({
   refreshing = false,
   onRefresh,
   contentStyle,
+  safeStyle,
   edges = ['top'],
 }: ScreenProps) {
   const network = useNetworkState();
@@ -63,7 +65,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={edges}>
+    <SafeAreaView style={[styles.safe, safeStyle]} edges={edges}>
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

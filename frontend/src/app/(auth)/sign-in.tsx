@@ -11,6 +11,7 @@ import { Field } from '@/components/Field';
 import { LogoMark } from '@/components/LogoMark';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
+import AdaptyAtScale from '@/sections/adapty-at-scale/AdaptyAtScale';
 import { useAuth } from '@/lib/auth';
 import { APP_NAME } from '@/lib/constants';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -60,6 +61,7 @@ export default function SignInScreen() {
   const [codeError, setCodeError] = useState<string>();
   const [formError, setFormError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  const split = width >= 1180;
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -149,55 +151,8 @@ export default function SignInScreen() {
     setResendIn(0);
   }
 
-  return (
-    <Screen contentStyle={[styles.content, wide && styles.contentWide]} edges={['top', 'bottom']}>
-      <View style={[styles.shell, wide && styles.shellWide]}>
-        <View style={[styles.brandPanel, wide && styles.brandPanelWide]}>
-          <View style={styles.wordmark}>
-            <LogoMark size={40} />
-            <AppText variant="heading">{APP_NAME}</AppText>
-          </View>
-
-          <View style={styles.brandCopy}>
-            <AppText
-              variant={wide ? 'hero' : 'title'}
-              accessibilityRole="header"
-              style={wide && styles.headlineWide}
-            >
-              See who’s{' '}
-              <AppText variant={wide ? 'hero' : 'title'} color={colors.primary}>
-                paid
-              </AppText>{' '}
-              for the family plan.
-            </AppText>
-            <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
-              Split the monthly cost, track each share and send reminders, without the group chat.
-            </AppText>
-          </View>
-
-          {wide ? (
-            <View style={styles.features}>
-              {FEATURES.map((feature, index) => (
-                <View
-                  key={feature.title}
-                  style={[styles.feature, index > 0 && styles.featureDivided]}
-                >
-                  <View style={styles.featureIcon}>
-                    <Ionicons name={feature.icon} size={19} color={colors.textMuted} />
-                  </View>
-                  <View style={styles.featureCopy}>
-                    <AppText variant="bodyStrong">{feature.title}</AppText>
-                    <AppText variant="caption" color={colors.textMuted}>
-                      {feature.body}
-                    </AppText>
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : null}
-        </View>
-
-        <View style={[styles.formPanel, wide && styles.formPanelWide]}>
+  const authForm = (
+    <>
           {!isSupabaseConfigured ? (
             <Notice
               tone="warning"
@@ -348,8 +303,87 @@ export default function SignInScreen() {
               style={styles.devButton}
             />
           ) : null}
+    </>
+  );
+
+  if (split) {
+    return (
+      <Screen
+        contentStyle={styles.splitContent}
+        safeStyle={styles.splitSafe}
+        edges={['top', 'bottom']}
+      >
+        <AdaptyAtScale
+          aside={
+            <View style={styles.asidePanel}>
+              <View style={styles.wordmark}>
+                <LogoMark size={40} />
+                <AppText variant="heading">{APP_NAME}</AppText>
+              </View>
+              {authForm}
+            </View>
+          }
+        />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen contentStyle={styles.content} edges={['top', 'bottom']}>
+      <View style={[styles.padded, wide && styles.paddedWide]}>
+        <View style={[styles.shell, wide && styles.shellWide]}>
+          <View style={[styles.brandPanel, wide && styles.brandPanelWide]}>
+            <View style={styles.wordmark}>
+              <LogoMark size={40} />
+              <AppText variant="heading">{APP_NAME}</AppText>
+            </View>
+
+            <View style={styles.brandCopy}>
+              <AppText
+                variant={wide ? 'hero' : 'title'}
+                accessibilityRole="header"
+                style={wide && styles.headlineWide}
+              >
+                See who’s{' '}
+                <AppText variant={wide ? 'hero' : 'title'} color={colors.primary}>
+                  paid
+                </AppText>{' '}
+                for the family plan.
+              </AppText>
+              <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
+                Split the monthly cost, track each share and send reminders, without the group chat.
+              </AppText>
+            </View>
+
+            {wide ? (
+              <View style={styles.features}>
+                {FEATURES.map((feature, index) => (
+                  <View
+                    key={feature.title}
+                    style={[styles.feature, index > 0 && styles.featureDivided]}
+                  >
+                    <View style={styles.featureIcon}>
+                      <Ionicons name={feature.icon} size={19} color={colors.textMuted} />
+                    </View>
+                    <View style={styles.featureCopy}>
+                      <AppText variant="bodyStrong">{feature.title}</AppText>
+                      <AppText variant="caption" color={colors.textMuted}>
+                        {feature.body}
+                      </AppText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={[styles.formPanel, wide && styles.formPanelWide]}>
+            {authForm}
+          </View>
         </View>
       </View>
+
+      <AdaptyAtScale />
     </Screen>
   );
 }
@@ -357,11 +391,31 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
+  },
+  splitContent: {
+    flexGrow: 1,
     justifyContent: 'center',
+    paddingHorizontal: 0,
+    paddingTop: spacing.xxl,
+    paddingBottom: spacing.xxl,
+    backgroundColor: colors.band,
+  },
+  splitSafe: {
+    backgroundColor: colors.band,
+  },
+  asidePanel: {
+    width: '100%',
+    gap: spacing.lg,
+  },
+  padded: {
+    width: '100%',
+    paddingHorizontal: spacing.xl,
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxl,
   },
-  contentWide: {
+  paddedWide: {
     paddingHorizontal: spacing.huge,
   },
   shell: {

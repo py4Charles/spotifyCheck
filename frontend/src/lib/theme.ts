@@ -41,6 +41,17 @@ export const colors = {
   warning: '#F59E0B',
   warningSoft: '#3A2C11',
 
+  /** Deep band and amber light for the "at scale" landing section. */
+  band: '#070B16',
+  glowStrong: 'rgba(245, 158, 11, 0.3)',
+  glowMedium: 'rgba(245, 158, 11, 0.14)',
+  glowSoft: 'rgba(245, 158, 11, 0.06)',
+  glowClear: 'rgba(245, 158, 11, 0)',
+  spotlight: 'rgba(245, 158, 11, 0.14)',
+  spotlightCore: 'rgba(245, 158, 11, 0.28)',
+  spotlightFaint: 'rgba(245, 158, 11, 0.05)',
+  shimmer: 'rgba(248, 250, 252, 0.9)',
+
   black: '#000000',
   white: '#FFFFFF',
   overlay: 'rgba(2, 6, 23, 0.72)',
@@ -85,6 +96,13 @@ export const typography = {
     fontSize: 40,
     lineHeight: 44,
     letterSpacing: -1.2,
+  },
+  /** Large stat figures on the "at scale" landing band. */
+  stat: {
+    fontFamily: fonts.displayHeavy,
+    fontSize: 64,
+    lineHeight: 70,
+    letterSpacing: -1.28,
   },
   title: {
     fontFamily: fonts.display,
