@@ -131,7 +131,7 @@ const SPLIT_BREAKPOINT = 1180;
 const SPLIT_ASIDE_WIDTH = 400;
 
 export default function AdaptyAtScale({ aside }: { aside?: ReactNode } = {}) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
 
   const mobile = width < 768;
@@ -254,6 +254,7 @@ export default function AdaptyAtScale({ aside }: { aside?: ReactNode } = {}) {
               : wide
                 ? styles.bandWide
                 : styles.bandTablet,
+          split && { minHeight: height },
         ]}
       >
         <View
@@ -695,6 +696,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.huge * 2 + spacing.xxl - spacing.xs,
   },
   bandSplit: {
+    flex: 1,
+    justifyContent: 'center',
     borderTopWidth: 0,
     paddingTop: spacing.huge + spacing.lg,
     paddingBottom: spacing.huge + spacing.lg,

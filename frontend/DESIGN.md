@@ -49,7 +49,7 @@ section. One hero figure or headline per screen.
 
 | Screen | Status |
 | --- | --- |
-| Sign in (phone + OTP) | Redesigned — split brand/form layout, 6-slot code input |
+| Sign in (phone + OTP) | Redesigned — wide split hero pairs the at-scale band with the sign-in card; stacked brand/form below 1180px, 6-slot code input |
 | Setup | Redesigned — split layout, numbered onboarding steps, currency suffix |
 | Home (owner / member) | Redesigned — presentational HomeView, pot hero card, owner/member states, skeletons |
 | Members | Redesigned — presentational MembersView, split hero card, inline add form, invited badges, skeletons |
@@ -62,4 +62,4 @@ section. One hero figure or headline per screen.
 
 | Section | Status |
 | --- | --- |
-| At scale (`src/sections/adapty-at-scale/AdaptyAtScale.tsx`) | Reusable presentational band — 5×3 app tile grid with amber glow and shimmer, count-up stats (grace days, reminder days, 6-digit sign-in code, zero passwords), desktop 4-column / tablet+mobile 2-column dashed stats, pointer spotlight on web, reduced-motion aware |
+| At scale (`src/sections/adapty-at-scale/AdaptyAtScale.tsx`) | Reusable presentational band — 5×3 app tile grid with amber glow and shimmer, count-up stats (grace days, reminder days, 6-digit sign-in code, zero passwords), desktop 4-column / tablet+mobile 2-column dashed stats, pointer spotlight on web, reduced-motion aware. Optional `aside` slot renders a 400px column beside the band at ≥1180px (full-height split hero on sign-in) |

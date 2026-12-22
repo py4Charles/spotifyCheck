@@ -396,10 +396,9 @@ const styles = StyleSheet.create({
   },
   splitContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     paddingHorizontal: 0,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xxl,
+    paddingTop: 0,
+    paddingBottom: 0,
     backgroundColor: colors.band,
   },
   splitSafe: {
