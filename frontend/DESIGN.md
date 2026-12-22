@@ -51,5 +51,6 @@ font. One hero figure or headline per screen.
 | Home (owner / member) | Redesigned — presentational HomeView, pot hero card, owner/member states, skeletons |
 | Members | Redesigned — presentational MembersView, split hero card, inline add form, invited badges, skeletons |
 | History | Redesigned — presentational HistoryView, totals hero card, owner/member cycle lists, skeletons |
-| Settings | Not yet redesigned |
-| Cycle detail / new cycle | Not yet redesigned |
+| Settings | Redesigned — presentational SettingsView, wide two-column layout, plan hero, helper copy |
+| Cycle detail | Redesigned — presentational CycleDetailView, hero with status pill, owner payment list / member share card |
+| New cycle | Redesigned — presentational NewCycleView, split desktop layout, live split preview, skeleton/empty/error states |

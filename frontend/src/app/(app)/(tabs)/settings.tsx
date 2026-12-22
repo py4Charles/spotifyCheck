@@ -1,27 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert } from 'react-native';
 
-import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
-import { DetailRow } from '@/components/DetailRow';
-import { Field } from '@/components/Field';
-import { PageHeader } from '@/components/PageHeader';
-import { Screen } from '@/components/Screen';
-import { SectionHeader } from '@/components/SectionHeader';
+import { SettingsView } from '@/components/settings/SettingsView';
 import { useViewer } from '@/hooks/useAppData';
 import { useEnablePushNotifications, useUpdateGroup } from '@/hooks/useMutations';
 import { useAuth } from '@/lib/auth';
-import { APP_NAME } from '@/lib/constants';
 import { confirmAction } from '@/lib/confirm';
 import { errorMessage } from '@/lib/errors';
-import { centsToInput, formatMoney, parseMoneyToCents } from '@/lib/format';
-import { colors, radii, spacing } from '@/lib/theme';
-import type { Group, Viewer } from '@/types';
+import { centsToInput, parseMoneyToCents } from '@/lib/format';
+import type { Viewer } from '@/types';
 
 export default function SettingsScreen() {
   const viewerQuery = useViewer();
@@ -33,21 +23,13 @@ export default function SettingsScreen() {
     <SettingsForm
       key={viewer.group.id}
       viewer={viewer}
-      group={viewer.group}
       isOwner={viewer.role === 'owner'}
     />
   );
 }
 
-function SettingsForm({
-  viewer,
-  group,
-  isOwner,
-}: {
-  viewer: Viewer;
-  group: Group;
-  isOwner: boolean;
-}) {
+function SettingsForm({ viewer, isOwner }: { viewer: Viewer; isOwner: boolean }) {
+  const group = viewer.group;
   const { signOut } = useAuth();
   const queryClient = useQueryClient();
   const updateGroupMutation = useUpdateGroup(group.id);
@@ -129,156 +111,47 @@ function SettingsForm({
   }
 
   return (
-    <Screen>
-      <PageHeader
-        title="Settings"
-        subtitle={isOwner ? 'Your plan, reminders and account' : 'Your reminders and account'}
-      />
-
-      <SectionHeader title="Plan" />
-      {isOwner ? (
-        <Card style={styles.card}>
-          <Field label="Plan name" value={name} onChangeText={setName} autoCapitalize="words" />
-          <Field
-            label={`Monthly total (${currency})`}
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-          />
-          <Field
-            label="Currency"
-            value={currency}
-            onChangeText={setCurrency}
-            autoCapitalize="characters"
-            maxLength={3}
-          />
-          <View style={styles.rowFields}>
-            <Field
-              label="Grace days"
-              value={graceDays}
-              onChangeText={setGraceDays}
-              keyboardType="number-pad"
-              containerStyle={styles.rowField}
-            />
-            <Field
-              label="Remind before"
-              value={reminderDays}
-              onChangeText={setReminderDays}
-              keyboardType="number-pad"
-              containerStyle={styles.rowField}
-            />
-          </View>
-          <Field
-            label="Timezone"
-            value={timezone}
-            onChangeText={setTimezone}
-            autoCapitalize="none"
-            autoCorrect={false}
-            helper="IANA timezone, e.g. Africa/Accra."
-          />
-          {error ? (
-            <AppText variant="caption" color={colors.danger}>
-              {error}
-            </AppText>
-          ) : null}
-          <Button
-            title="Save changes"
-            icon="checkmark"
-            loading={updateGroupMutation.isPending}
-            onPress={() => void handleSave()}
-          />
-        </Card>
-      ) : (
-        <Card style={styles.rows}>
-          <DetailRow label="Plan" value={group.name} />
-          <DetailRow
-            label="Monthly total"
-            value={formatMoney(group.plan_cost_cents, group.currency)}
-          />
-          <DetailRow label="Grace period" value={`${group.grace_days} days`} />
-          <DetailRow label="Reminder" value={`${group.reminder_days_before} days before`} />
-          <DetailRow label="Timezone" value={group.timezone} last />
-        </Card>
-      )}
-
-      <SectionHeader title="Notifications" />
-      <Card style={styles.notificationCard}>
-        <View style={styles.notificationCopy}>
-          <View style={styles.notificationIcon}>
-            <Ionicons name="notifications" size={20} color={colors.primary} />
-          </View>
-          <View style={styles.notificationText}>
-            <AppText variant="bodyStrong">Payment reminders</AppText>
-            <AppText variant="caption" color={colors.textMuted}>
-              A push before the due date, on the day, and once a day while a share is overdue.
-            </AppText>
-          </View>
-        </View>
-        <Button
-          title="Enable on this device"
-          variant="secondary"
-          icon="phone-portrait-outline"
-          loading={pushMutation.isPending}
-          onPress={() => void enablePush()}
-        />
-      </Card>
-
-      <SectionHeader title="Account" />
-      <Card style={styles.rows}>
-        <DetailRow label="Email" value={viewer.email} />
-        <DetailRow label="Role" value={isOwner ? 'Plan owner' : 'Member'} />
-        <DetailRow
-          label="App version"
-          value={`${APP_NAME} ${Constants.expoConfig?.version ?? '1.0.0'}`}
-          last
-        />
-      </Card>
-
-      <Button title="Sign out" variant="danger" icon="log-out-outline" onPress={handleSignOut} />
-
-      <AppText variant="caption" color={colors.textFaint} align="center" style={styles.footer}>
-        {APP_NAME} doesn’t connect to Spotify billing. The plan owner records each payment by hand.
-      </AppText>
-    </Screen>
+    <SettingsView
+      viewer={viewer}
+      group={group}
+      isOwner={isOwner}
+      appVersion={Constants.expoConfig?.version ?? '1.0.0'}
+      name={name}
+      onNameChange={(value) => {
+        setName(value);
+        if (error) setError(null);
+      }}
+      amount={amount}
+      onAmountChange={(value) => {
+        setAmount(value);
+        if (error) setError(null);
+      }}
+      currency={currency}
+      onCurrencyChange={(value) => {
+        setCurrency(value);
+        if (error) setError(null);
+      }}
+      graceDays={graceDays}
+      onGraceDaysChange={(value) => {
+        setGraceDays(value);
+        if (error) setError(null);
+      }}
+      reminderDays={reminderDays}
+      onReminderDaysChange={(value) => {
+        setReminderDays(value);
+        if (error) setError(null);
+      }}
+      timezone={timezone}
+      onTimezoneChange={(value) => {
+        setTimezone(value);
+        if (error) setError(null);
+      }}
+      error={error}
+      saving={updateGroupMutation.isPending}
+      onSave={() => void handleSave()}
+      onEnablePush={() => void enablePush()}
+      pushPending={pushMutation.isPending}
+      onSignOut={handleSignOut}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-  rows: {
-    paddingVertical: spacing.xs,
-  },
-  rowFields: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  rowField: {
-    flex: 1,
-  },
-  notificationCard: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-  notificationCopy: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  notificationIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: radii.pill,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  notificationText: {
-    flex: 1,
-    gap: 3,
-  },
-  footer: {
-    marginTop: spacing.sm,
-  },
-});

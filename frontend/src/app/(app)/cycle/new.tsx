@@ -1,15 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components/AppText';
-import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
-import { Field } from '@/components/Field';
-import { Notice } from '@/components/Notice';
-import { PageHeader } from '@/components/PageHeader';
-import { PotBar } from '@/components/PotBar';
-import { Screen } from '@/components/Screen';
+import { NewCycleView } from '@/components/cycle/NewCycleView';
 import { useMembers, useViewer } from '@/hooks/useAppData';
 import { useCreateCycle } from '@/hooks/useMutations';
 import {
@@ -20,8 +12,7 @@ import {
   startOfCurrentMonthInput,
 } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
-import { centsToInput, formatMoney, parseMoneyToCents } from '@/lib/format';
-import { colors, radii, spacing } from '@/lib/theme';
+import { centsToInput, parseMoneyToCents } from '@/lib/format';
 import type { Group } from '@/types';
 
 export default function NewCycleScreen() {
@@ -50,8 +41,13 @@ function NewCycleForm({ group }: { group: Group }) {
   const [error, setError] = useState<string | null>(null);
 
   const members = membersQuery.data ?? [];
-  const totalCents = parseMoneyToCents(amount);
-  const shareCents = totalCents && members.length > 0 ? Math.floor(totalCents / members.length) : 0;
+
+  function edited(setter: (value: string) => void) {
+    return (value: string) => {
+      setter(value);
+      if (error) setError(null);
+    };
+  }
 
   async function handleCreate() {
     const total = parseMoneyToCents(amount);
@@ -96,111 +92,24 @@ function NewCycleForm({ group }: { group: Group }) {
   }
 
   return (
-    <Screen>
-      <PageHeader
-        title="New cycle"
-        subtitle={group.name}
-        showBack
-      />
-
-      <Card tone="hero" style={styles.card}>
-        <Field label="Cycle label" value={label} onChangeText={setLabel} placeholder="November 2026" />
-        <View style={styles.rowFields}>
-          <Field
-            label="Period start"
-            value={periodStart}
-            onChangeText={setPeriodStart}
-            placeholder="2026-11-01"
-            keyboardType="numbers-and-punctuation"
-            helper="YYYY-MM-DD"
-            containerStyle={styles.rowField}
-          />
-          <Field
-            label="Period end"
-            value={periodEnd}
-            onChangeText={setPeriodEnd}
-            placeholder="2026-11-30"
-            keyboardType="numbers-and-punctuation"
-            helper="YYYY-MM-DD"
-            containerStyle={styles.rowField}
-          />
-        </View>
-        <Field
-          label="Due date"
-          value={dueDate}
-          onChangeText={setDueDate}
-          placeholder="2026-11-05"
-          keyboardType="numbers-and-punctuation"
-          helper="When members should pay their share."
-        />
-        <Field
-          label={`Total for this cycle (${group.currency})`}
-          value={amount}
-          onChangeText={setAmount}
-          placeholder="16.99"
-          keyboardType="decimal-pad"
-          helper={`Prefilled from your plan total of ${formatMoney(group.plan_cost_cents, group.currency)}.`}
-        />
-
-        <View style={styles.preview}>
-          {members.length > 0 ? (
-            <>
-              <AppText variant="caption" color={colors.textMuted}>
-                Split equally between {members.length} {members.length === 1 ? 'person' : 'people'}
-              </AppText>
-              <AppText variant="title" color={colors.primary}>
-                {formatMoney(shareCents, group.currency)} each
-              </AppText>
-              <PotBar segments={members.map(() => 'unpaid' as const)} height={8} />
-            </>
-          ) : (
-            <>
-              <AppText variant="bodyStrong">Add members to split this cycle</AppText>
-              <AppText variant="caption" color={colors.textMuted}>
-                Go to Members and add everyone on the plan first.
-              </AppText>
-            </>
-          )}
-        </View>
-
-        <Notice
-          plain
-          message="Your own share is marked paid automatically. Past cycles keep their original split."
-        />
-
-        {error ? (
-          <AppText variant="caption" color={colors.danger}>
-            {error}
-          </AppText>
-        ) : null}
-
-        <Button
-          title="Create cycle"
-          icon="checkmark"
-          loading={createCycleMutation.isPending}
-          onPress={() => void handleCreate()}
-        />
-      </Card>
-    </Screen>
+    <NewCycleView
+      group={group}
+      members={members}
+      membersLoading={membersQuery.isLoading}
+      label={label}
+      onLabelChange={edited(setLabel)}
+      periodStart={periodStart}
+      onPeriodStartChange={edited(setPeriodStart)}
+      periodEnd={periodEnd}
+      onPeriodEndChange={edited(setPeriodEnd)}
+      dueDate={dueDate}
+      onDueDateChange={edited(setDueDate)}
+      amount={amount}
+      onAmountChange={edited(setAmount)}
+      error={error}
+      creating={createCycleMutation.isPending}
+      onBack={() => router.back()}
+      onCreate={() => void handleCreate()}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-  rowFields: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  rowField: {
-    flex: 1,
-  },
-  preview: {
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-  },
-});
