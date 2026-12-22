@@ -50,6 +50,6 @@ font. One hero figure or headline per screen.
 | Setup | Redesigned — split layout, numbered onboarding steps, currency suffix |
 | Home (owner / member) | Redesigned — presentational HomeView, pot hero card, owner/member states, skeletons |
 | Members | Redesigned — presentational MembersView, split hero card, inline add form, invited badges, skeletons |
-| History | Not yet redesigned |
+| History | Redesigned — presentational HistoryView, totals hero card, owner/member cycle lists, skeletons |
 | Settings | Not yet redesigned |
 | Cycle detail / new cycle | Not yet redesigned |
