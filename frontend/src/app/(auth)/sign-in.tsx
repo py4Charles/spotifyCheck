@@ -1,10 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { CodeField } from '@/components/CodeField';
 import { Field } from '@/components/Field';
 import { LogoMark } from '@/components/LogoMark';
 import { Notice } from '@/components/Notice';
@@ -14,10 +16,39 @@ import { APP_NAME } from '@/lib/constants';
 import { isSupabaseConfigured } from '@/lib/env';
 import { errorMessage } from '@/lib/errors';
 import { normalizePhone } from '@/lib/phone';
-import { colors, fonts, spacing } from '@/lib/theme';
+import { colors, radii, spacing } from '@/lib/theme';
+
+const FEATURES: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string }[] = [
+  {
+    icon: 'people-outline',
+    title: 'Split evenly',
+    body: 'Every share worked out to the pesewa, rounding included.',
+  },
+  {
+    icon: 'checkmark-done-outline',
+    title: 'See who’s paid',
+    body: 'Paid, unpaid and overdue at a glance — no chasing in the chat.',
+  },
+  {
+    icon: 'notifications-outline',
+    title: 'Reminders, automatic',
+    body: 'A nudge before the due date, then through the grace period.',
+  },
+];
+
+/** `+233 24 ••• 67` — enough to recognise, not enough to copy. */
+function maskPhone(phone: string) {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length < 6) return phone;
+  const head = `${digits.slice(0, 3)}\u00A0${digits.slice(3, 5)}`;
+  return `+${head}\u00A0•••\u00A0${digits.slice(-2)}`;
+}
 
 export default function SignInScreen() {
   const { user, sendOtp, verifyOtp, devSignIn } = useAuth();
+  const { width } = useWindowDimensions();
+  const wide = width >= 900;
+
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -119,167 +150,206 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen contentStyle={styles.content} edges={['top', 'bottom']}>
-      <View style={styles.brand}>
-        <View style={styles.wordmark}>
-          <LogoMark size={40} />
-          <AppText variant="heading">{APP_NAME}</AppText>
+    <Screen contentStyle={[styles.content, wide && styles.contentWide]} edges={['top', 'bottom']}>
+      <View style={[styles.shell, wide && styles.shellWide]}>
+        <View style={[styles.brandPanel, wide && styles.brandPanelWide]}>
+          <View style={styles.wordmark}>
+            <LogoMark size={40} />
+            <AppText variant="heading">{APP_NAME}</AppText>
+          </View>
+
+          <View style={styles.brandCopy}>
+            <AppText
+              variant={wide ? 'hero' : 'title'}
+              accessibilityRole="header"
+              style={wide && styles.headlineWide}
+            >
+              See who’s{' '}
+              <AppText variant={wide ? 'hero' : 'title'} color={colors.primary}>
+                paid
+              </AppText>{' '}
+              for the family plan.
+            </AppText>
+            <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
+              Split the monthly cost, track each share and send reminders, without the group chat.
+            </AppText>
+          </View>
+
+          {wide ? (
+            <View style={styles.features}>
+              {FEATURES.map((feature, index) => (
+                <View
+                  key={feature.title}
+                  style={[styles.feature, index > 0 && styles.featureDivided]}
+                >
+                  <View style={styles.featureIcon}>
+                    <Ionicons name={feature.icon} size={19} color={colors.textMuted} />
+                  </View>
+                  <View style={styles.featureCopy}>
+                    <AppText variant="bodyStrong">{feature.title}</AppText>
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {feature.body}
+                    </AppText>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
         </View>
-        <AppText variant="hero" accessibilityRole="header" style={styles.headline}>
-          See who’s <AppText variant="hero" color={colors.primary}>paid</AppText> for the family
-          plan.
-        </AppText>
-        <AppText variant="body" color={colors.textMuted} style={styles.tagline}>
-          Split the monthly cost, track each share and send reminders, without the group chat.
-        </AppText>
+
+        <View style={[styles.formPanel, wide && styles.formPanelWide]}>
+          {!isSupabaseConfigured ? (
+            <Notice
+              tone="warning"
+              icon="construct-outline"
+              message="Supabase isn’t connected. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to frontend/.env, then restart the app."
+            />
+          ) : null}
+
+          {step === 'code' ? (
+            <Card tone="hero" style={styles.card}>
+              <View style={styles.cardHeader}>
+                <AppText variant="heading">Enter your code</AppText>
+                <AppText variant="body" color={colors.textMuted}>
+                  We sent a 6-digit code by SMS to{' '}
+                  <AppText variant="bodyStrong" color={colors.text}>
+                    {maskPhone(normalizedPhone || phone)}
+                  </AppText>
+                  .
+                </AppText>
+              </View>
+
+              <CodeField
+                value={code}
+                onChangeText={(next) => {
+                  setCode(next);
+                  if (codeError) setCodeError(undefined);
+                  if (formError) setFormError(null);
+                }}
+                autoFocus
+                editable={!loading}
+                onSubmitEditing={() => void handleVerify()}
+                error={codeError}
+                helper="It can take a few seconds to arrive."
+              />
+
+              {formError ? (
+                <AppText variant="caption" color={colors.danger}>
+                  {formError}
+                </AppText>
+              ) : null}
+
+              <Button
+                title="Verify and sign in"
+                icon="checkmark-circle-outline"
+                loading={loading}
+                disabled={!isSupabaseConfigured}
+                onPress={() => void handleVerify()}
+              />
+
+              <View style={styles.codeActions}>
+                <Button
+                  title={resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+                  variant="ghost"
+                  size="sm"
+                  fullWidth={false}
+                  disabled={resendIn > 0 || loading}
+                  onPress={() => void handleSend()}
+                />
+                <Button
+                  title="Change number"
+                  variant="ghost"
+                  size="sm"
+                  fullWidth={false}
+                  disabled={loading}
+                  onPress={changeNumber}
+                />
+              </View>
+            </Card>
+          ) : (
+            <Card tone="hero" style={styles.card}>
+              <View style={styles.cardHeader}>
+                <AppText variant="heading">Sign in</AppText>
+                <AppText variant="body" color={colors.textMuted}>
+                  No password. We text you a one-time code.
+                </AppText>
+              </View>
+
+              <Field
+                label="Phone number"
+                value={phone}
+                onChangeText={(value) => {
+                  setPhone(value);
+                  if (phoneError) setPhoneError(undefined);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="024 123 4567"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                editable={!loading}
+                returnKeyType="next"
+                onSubmitEditing={() => void handleSend()}
+                error={phoneError}
+                helper="Ghana mobile number — the code arrives by SMS."
+              />
+
+              <Field
+                label="Email address"
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  if (emailError) setEmailError(undefined);
+                  if (formError) setFormError(null);
+                }}
+                placeholder="you@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                editable={!loading}
+                returnKeyType="send"
+                onSubmitEditing={() => void handleSend()}
+                error={emailError}
+                helper="Use the email your plan owner added, so invites match."
+              />
+
+              {formError ? (
+                <AppText variant="caption" color={colors.danger}>
+                  {formError}
+                </AppText>
+              ) : null}
+
+              <Button
+                title="Send code"
+                icon="chatbubble-outline"
+                loading={loading}
+                disabled={!isSupabaseConfigured}
+                onPress={() => void handleSend()}
+              />
+            </Card>
+          )}
+
+          <View style={styles.footerRow}>
+            <Ionicons name="lock-closed-outline" size={14} color={colors.textFaint} />
+            <AppText variant="caption" color={colors.textFaint} style={styles.footerText}>
+              Invite only. Ask your plan owner to add your email first.
+            </AppText>
+          </View>
+
+          {devSignIn ? (
+            <Button
+              title="Dev sign-in"
+              variant="ghost"
+              icon="construct-outline"
+              loading={loading}
+              onPress={() => void handleDevSignIn()}
+              style={styles.devButton}
+            />
+          ) : null}
+        </View>
       </View>
-
-      {!isSupabaseConfigured ? (
-        <Notice
-          tone="warning"
-          icon="construct-outline"
-          message="Supabase isn’t connected. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to frontend/.env, then restart the app."
-        />
-      ) : null}
-
-      {step === 'code' ? (
-        <Card tone="hero" style={styles.card}>
-          <View style={styles.cardHeader}>
-            <AppText variant="heading">Enter your code</AppText>
-            <AppText variant="body" color={colors.textMuted}>
-              We sent a 6-digit code by SMS to{' '}
-              <AppText variant="bodyStrong" color={colors.text}>
-                {phone.trim()}
-              </AppText>
-              .
-            </AppText>
-          </View>
-          <Field
-            label="6-digit code"
-            value={code}
-            onChangeText={(value) => {
-              setCode(value.replace(/\D/g, '').slice(0, 6));
-              if (codeError) setCodeError(undefined);
-              if (formError) setFormError(null);
-            }}
-            placeholder="123456"
-            keyboardType="number-pad"
-            autoComplete="sms-otp"
-            textContentType="oneTimeCode"
-            maxLength={6}
-            autoFocus
-            editable={!loading}
-            returnKeyType="done"
-            onSubmitEditing={() => void handleVerify()}
-            error={codeError}
-            style={styles.codeInput}
-          />
-          {formError ? (
-            <AppText variant="caption" color={colors.danger}>
-              {formError}
-            </AppText>
-          ) : null}
-          <Button
-            title="Verify and sign in"
-            icon="checkmark-circle-outline"
-            loading={loading}
-            disabled={!isSupabaseConfigured}
-            onPress={() => void handleVerify()}
-          />
-          <View style={styles.codeActions}>
-            <Button
-              title={resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
-              variant="ghost"
-              size="sm"
-              fullWidth={false}
-              disabled={resendIn > 0 || loading}
-              onPress={() => void handleSend()}
-            />
-            <Button
-              title="Change number"
-              variant="ghost"
-              size="sm"
-              fullWidth={false}
-              disabled={loading}
-              onPress={changeNumber}
-            />
-          </View>
-        </Card>
-      ) : (
-        <Card tone="hero" style={styles.card}>
-          <View style={styles.cardHeader}>
-            <AppText variant="heading">Sign in</AppText>
-            <AppText variant="body" color={colors.textMuted}>
-              We&apos;ll text you a one-time code. No password needed.
-            </AppText>
-          </View>
-          <Field
-            label="Phone number"
-            value={phone}
-            onChangeText={(value) => {
-              setPhone(value);
-              if (phoneError) setPhoneError(undefined);
-              if (formError) setFormError(null);
-            }}
-            placeholder="024 123 4567"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            editable={!loading}
-            returnKeyType="next"
-            onSubmitEditing={() => void handleSend()}
-            error={phoneError}
-            helper="Ghana mobile number. The code arrives by SMS."
-          />
-          <Field
-            label="Email address"
-            value={email}
-            onChangeText={(value) => {
-              setEmail(value);
-              if (emailError) setEmailError(undefined);
-              if (formError) setFormError(null);
-            }}
-            placeholder="you@example.com"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            textContentType="emailAddress"
-            editable={!loading}
-            returnKeyType="send"
-            onSubmitEditing={() => void handleSend()}
-            error={emailError}
-            helper="Use the email your plan owner added so your invites match."
-          />
-          {formError ? (
-            <AppText variant="caption" color={colors.danger}>
-              {formError}
-            </AppText>
-          ) : null}
-          <Button
-            title="Send code"
-            icon="chatbubble-outline"
-            loading={loading}
-            disabled={!isSupabaseConfigured}
-            onPress={() => void handleSend()}
-          />
-        </Card>
-      )}
-
-      <AppText variant="caption" color={colors.textFaint} style={styles.footer}>
-        Invite only. Ask your plan owner to add your email first.
-      </AppText>
-
-      {devSignIn ? (
-        <Button
-          title="Dev sign-in"
-          variant="ghost"
-          icon="construct-outline"
-          loading={loading}
-          onPress={() => void handleDevSignIn()}
-          style={styles.devButton}
-        />
-      ) : null}
     </Screen>
   );
 }
@@ -290,22 +360,79 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxl,
+  },
+  contentWide: {
+    paddingHorizontal: spacing.huge,
+  },
+  shell: {
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
     gap: spacing.xl,
   },
-  brand: {
-    gap: spacing.md,
+  shellWide: {
+    maxWidth: 1120,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.huge,
+  },
+  brandPanel: {
+    gap: spacing.lg,
+  },
+  brandPanelWide: {
+    flex: 1,
+    paddingRight: spacing.huge,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: colors.border,
   },
   wordmark: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    marginBottom: spacing.lg,
   },
-  headline: {
-    maxWidth: 340,
+  brandCopy: {
+    gap: spacing.md,
+  },
+  headlineWide: {
+    maxWidth: 520,
   },
   tagline: {
-    maxWidth: 320,
+    maxWidth: 420,
+  },
+  features: {
+    gap: spacing.lg,
+    marginTop: spacing.md,
+  },
+  feature: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  featureDivided: {
+    paddingTop: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  featureIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+  },
+  featureCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  formPanel: {
+    width: '100%',
+    gap: spacing.lg,
+  },
+  formPanelWide: {
+    width: 400,
+    flexShrink: 0,
   },
   card: {
     gap: spacing.lg,
@@ -314,19 +441,20 @@ const styles = StyleSheet.create({
   cardHeader: {
     gap: spacing.xs,
   },
-  codeInput: {
-    fontFamily: fonts.bodySemiBold,
-    fontSize: 22,
-    letterSpacing: 10,
-    textAlign: 'center',
-  },
   codeActions: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: spacing.sm,
+    marginTop: -spacing.sm,
   },
-  footer: {
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.xs,
+  },
+  footerText: {
+    flex: 1,
   },
   devButton: {
     alignSelf: 'center',

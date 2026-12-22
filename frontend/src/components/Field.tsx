@@ -100,5 +100,10 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     fontSize: typography.body.fontSize,
     paddingVertical: spacing.md,
+    // The wrapper's amber border is the focus indicator; hide the browser's
+    // nested focus outline on web so it doesn't double up. Chromium ignores
+    // `outline-width: 0` while `outline-style` is still `auto`, so name it.
+    outlineWidth: 0,
+    outlineStyle: 'solid',
   },
 });
