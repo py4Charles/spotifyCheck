@@ -130,6 +130,7 @@ export const typography = {
     fontFamily: fonts.bodyMedium,
     fontSize: 13,
     lineHeight: 18,
+    fontVariantNumeric: 'tabular-nums',
   },
   /** Small sentence-case label that names the value beneath it. */
   label: {

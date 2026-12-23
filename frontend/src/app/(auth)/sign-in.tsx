@@ -238,7 +238,7 @@ export default function SignInScreen() {
                   if (phoneError) setPhoneError(undefined);
                   if (formError) setFormError(null);
                 }}
-                placeholder="024 123 4567"
+                placeholder="+233 24 123 4567"
                 keyboardType="phone-pad"
                 autoComplete="tel"
                 textContentType="telephoneNumber"
@@ -405,8 +405,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.band,
   },
   asidePanel: {
-    width: '100%',
+    width: 400,
     gap: spacing.lg,
+    alignItems: 'flex-start',
   },
   padded: {
     width: '100%',
@@ -505,6 +506,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.xs,
+    minHeight: 48,
   },
   footerText: {
     flex: 1,

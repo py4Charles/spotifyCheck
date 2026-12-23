@@ -20,6 +20,7 @@ import { colors, fonts, spacing } from '@/lib/theme';
 const OTP_DIGITS = 6;
 const TILE_COLUMNS = 5;
 const TILE_ROWS = 3;
+const PERCENTAGE = '100%';
 
 const GLOW_WEB = `radial-gradient(closest-side, ${colors.glowStrong} 0%, ${colors.glowMedium} 38%, ${colors.glowSoft} 68%, ${colors.glowClear} 100%)`;
 
@@ -78,9 +79,8 @@ const TILE_OPACITY = [
 ];
 
 const STATS = [
-  { value: DEFAULT_GRACE_DAYS, label: 'Grace days' },
-  { value: DEFAULT_REMINDER_DAYS_BEFORE, label: 'Reminder days' },
-  { value: OTP_DIGITS, label: 'Sign-in code digits' },
+  { value: 0, label: 'Missed days' },
+  { value: PERCENTAGE, label: 'Reliable' },
   { value: 0, label: 'Passwords saved' },
 ];
 
