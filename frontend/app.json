@@ -24,9 +24,6 @@
       }
     },
     "plugins": [
-      "expo-router",
-      "expo-secure-store",
-      "expo-font",
       [
         "expo-splash-screen",
         {
@@ -35,15 +32,13 @@
           "imageWidth": 180
         }
       ],
-      "expo-web-browser",
       [
         "expo-notifications",
         {
           "color": "#F59E0B",
           "defaultChannel": "payments"
         }
-      ],
-      "expo-status-bar"
+      ]
     ],
     "experiments": {
       "typedRoutes": true
