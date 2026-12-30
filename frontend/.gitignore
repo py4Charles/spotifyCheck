@@ -44,3 +44,5 @@ yarn-error.*
 
 #agents
 DESIGN.md
+.opencode
+/docs
