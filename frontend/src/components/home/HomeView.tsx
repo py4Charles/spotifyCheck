@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useEffect, useState } from 'react';
+import { StyleSheet, View, Text } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -15,7 +15,9 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Stat } from '@/components/Stat';
 import { StatusPill } from '@/components/StatusPill';
-import { dueStatus, dueStatusLabel } from '@/lib/dates';
+import { useReducedMotion } from 'react-native-reanimated';
+import { withTiming, Easing } from 'react-native-reanimated';
+import { useSharedValue, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { formatDate, formatMoney } from '@/lib/format';
 import { colors, radii, spacing } from '@/lib/theme';
 import type {
@@ -62,6 +64,7 @@ export function HomeView({
   onTogglePaid,
 }: HomeViewProps) {
   const isOwner = viewer.role === 'owner';
+  const reducedMotion = useReducedMotion();
 
   const membersById = useMemo(
     () => new Map(members.map((member) => [member.id, member])),
@@ -73,6 +76,44 @@ export function HomeView({
   );
 
   const firstName = viewer.display_name.split(' ')[0] || 'there';
+
+  // Staggered entrance animation state
+  // Uses Reanimated shared values to keep animation on the UI thread
+  const animProgress = useSharedValue(0);
+
+  // Start the animation on mount when data is ready
+  useEffect(() => {
+    if (!reducedMotion && !cyclesLoading && currentSummary && currentCycle) {
+      animProgress.value = withTiming(1, { duration: 200 });
+    }
+  }, [reducedMotion, cyclesLoading, currentSummary, currentCycle]);
+
+  // Calculate each DueRow's staggered progress based on its index
+  // 40ms stagger between items, total 200ms animation duration
+  const itemProgresses = useDerivedValue(() => {
+    if (reducedMotion) return;
+    const progresses: number[] = [];
+    for (let i = 0; i < (currentDues?.length || 0); i++) {
+      const delay = i * 40; // 40ms stagger
+      const progressAfterDelay = animProgress.value - delay / 200;
+      if (progressAfterDelay <= 0) progresses.push(0);
+      else if (progressAfterDelay >= 1) progresses.push(1);
+      else progresses.push(progressAfterDelay);
+    }
+    return progresses;
+  }, [animProgress, reducedMotion, currentDues?.length]);
+
+  // Create animated styles for PotCard (index 0 - first element, no delay)
+  const potCardStyle = useAnimatedStyle(() => {
+    const progress = animProgress.value; // 0 to 1
+    return {
+      opacity: progress,
+      transform: [{ scale: progress }],
+    };
+  });
+
+  // DueRow animated styles - each gets its own delay based on index
+  // We'll apply the animation inline in the DueRow component
 
   return (
     <Screen contentStyle={styles.content} refreshing={refreshing} onRefresh={onRefresh}>
@@ -86,6 +127,7 @@ export function HomeView({
             <SkeletonPotCard />
           ) : currentSummary && currentCycle ? (
             <>
+              {/* PotCard with staggered entrance - first element, delay 0 */}
               <PotCard
                 cycle={currentCycle}
                 summary={currentSummary}
@@ -135,6 +177,8 @@ export function HomeView({
                 {currentDues.map((due, index) => {
                   const member = membersById.get(due.member_id);
                   if (!member) return null;
+                  // Get the pre-computed staggered progress for this item
+                  const itemProgress = itemProgresses?.value?.[index] ?? 0;
                   return (
                     <DueRow
                       key={due.id}
