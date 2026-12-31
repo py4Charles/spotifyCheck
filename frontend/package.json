@@ -42,7 +42,6 @@
     "@types/react": "^18.3.33",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
-    "metro": "0.81.5",
     "typescript": "~6.0.3"
   },
   "scripts": {
