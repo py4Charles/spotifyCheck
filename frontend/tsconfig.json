@@ -5,7 +5,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "module": "next",
+    "module": "esnext",
     "moduleResolution": "bundler",
     "skipLibCheck": true
   },
