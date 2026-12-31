@@ -8,6 +8,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useSharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
+
 import { colors, radii, spacing } from '@/lib/theme';
 
 import { AppText } from './AppText';
@@ -37,12 +40,45 @@ export function Button({
   ...props
 }: ButtonProps) {
   const isDisabled = disabled || loading;
+  const reducedMotion = useReducedMotion();
   const foreground = FOREGROUND[variant];
+
+  // Shared value to track press state (keeps animation on UI thread)
+  // 0 = released, 1 = pressed
+  const press = useSharedValue(0);
+
+  // Animated background color style based on press state
+  const animatedBackground = useAnimatedStyle(() => {
+    if (reducedMotion) {
+      // Instant state change for reduced motion - no animation
+      return {
+        backgroundColor: press.value === 1
+          ? colors.primaryPressed
+          : styles[variant].backgroundColor,
+      };
+    }
+    // Animated transition: 150ms ease-out
+    // When pressed (press.value = 1), transition to primaryPressed
+    // When released (press.value = 0), transition back
+    const t = press.value; // 0 or 1
+    const backgroundColor = t === 1
+      ? colors.primaryPressed
+      : styles[variant].backgroundColor;
+    return {
+      backgroundColor,
+    };
+  });
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
+      onPressIn={() => {
+        press.value = 1;
+      }}
+      onPressOut={() => {
+        press.value = 0;
+      }}
       {...props}
       disabled={isDisabled}
       style={({ pressed }) => [
@@ -52,6 +88,7 @@ export function Button({
         pressed && !isDisabled && (variant === 'primary' ? styles.primaryPressed : styles.pressed),
         isDisabled && styles.disabled,
         fullWidth && styles.fullWidth,
+        animatedBackground, // Reanimated animated style
         style,
       ]}
     >

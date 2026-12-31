@@ -19,6 +19,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { withTiming, Easing } from 'react-native-reanimated';
 import { useSharedValue, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
 import { formatDate, formatMoney } from '@/lib/format';
+import { dueStatus, dueStatusLabel } from '@/lib/dates';
 import { colors, radii, spacing } from '@/lib/theme';
 import type {
   BillingCycle,
@@ -88,32 +89,9 @@ export function HomeView({
     }
   }, [reducedMotion, cyclesLoading, currentSummary, currentCycle]);
 
-  // Calculate each DueRow's staggered progress based on its index
-  // 40ms stagger between items, total 200ms animation duration
-  const itemProgresses = useDerivedValue(() => {
-    if (reducedMotion) return;
-    const progresses: number[] = [];
-    for (let i = 0; i < (currentDues?.length || 0); i++) {
-      const delay = i * 40; // 40ms stagger
-      const progressAfterDelay = animProgress.value - delay / 200;
-      if (progressAfterDelay <= 0) progresses.push(0);
-      else if (progressAfterDelay >= 1) progresses.push(1);
-      else progresses.push(progressAfterDelay);
-    }
-    return progresses;
-  }, [animProgress, reducedMotion, currentDues?.length]);
-
-  // Create animated styles for PotCard (index 0 - first element, no delay)
-  const potCardStyle = useAnimatedStyle(() => {
-    const progress = animProgress.value; // 0 to 1
-    return {
-      opacity: progress,
-      transform: [{ scale: progress }],
-    };
-  });
-
-  // DueRow animated styles - each gets its own delay based on index
-  // We'll apply the animation inline in the DueRow component
+  // DueRow item staggered progress - computed inline in the map
+  // Each item i has delay = i * 40ms, total duration 200ms
+  // Progress = max(0, animProgress - delay/200), capped at 1
 
   return (
     <Screen contentStyle={styles.content} refreshing={refreshing} onRefresh={onRefresh}>
@@ -167,7 +145,7 @@ export function HomeView({
           {!cyclesLoading && currentCycle && currentDues.length > 0 ? (
             <>
               <SectionHeader
-                title="Who’s paid"
+                title="Who's paid"
                 actionLabel="Cycle details"
                 onAction={() =>
                   router.push({ pathname: '/cycle/[id]', params: { id: currentCycle.id } })
@@ -177,8 +155,15 @@ export function HomeView({
                 {currentDues.map((due, index) => {
                   const member = membersById.get(due.member_id);
                   if (!member) return null;
-                  // Get the pre-computed staggered progress for this item
-                  const itemProgress = itemProgresses?.value?.[index] ?? 0;
+                  // Compute each DueRow's staggered progress inline
+                  // delay = index * 40ms, total duration 200ms
+                  const itemProgress = reducedMotion
+                    ? 1
+                    : animProgress.value === 0
+                      ? 0
+                      : animProgress.value - index * 40 / 200;
+                  const clampedProgress = itemProgress <= 0 ? 0 : itemProgress >= 1 ? 1 : itemProgress;
+
                   return (
                     <DueRow
                       key={due.id}
