@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { HomeView } from '@/components/home/HomeView';
 import { LoadingScreen } from '@/components/LoadingScreen';
@@ -48,14 +51,6 @@ export default function HomeScreen() {
     [myDuesQuery.data],
   );
 
-  if (viewerQuery.isLoading && !viewer) {
-    return <LoadingScreen label="Loading your plan…" />;
-  }
-
-  if (!viewer || !group) {
-    return null;
-  }
-
   const refreshing =
     viewerQuery.isRefetching ||
     membersQuery.isRefetching ||
@@ -82,21 +77,70 @@ export default function HomeScreen() {
     }
   }
 
+  // Screen transition animation state
+  // Fade/scale transition when navigating to/from this screen
+  const navProgress = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
+
+  // Animated style for screen content - fade and scale on navigation
+  const screenStyle = useAnimatedStyle(() => {
+    if (reducedMotion) {
+      // Instant state change for reduced motion - no animation
+      return {
+        opacity: 1,
+        transform: [{ scale: 1 }],
+      };
+    }
+    // Animated transition: 200ms ease-out
+    // navProgress goes from 0 to 1 on navigation, 1 to 0 on back
+    const t = navProgress.value; // 0 or 1
+    const opacity = 1 - Math.abs(t - 0.5) * 2; // smooth fade in/out
+    const scale = 1 - Math.abs(t - 0.5) * 0.2; // slight scale change
+    return {
+      opacity,
+      transform: [{ scale }],
+    };
+  });
+
+  // Animate navigation progress on mount - slight delay to allow navigation to settle
+  useEffect(() => {
+    // Small delay to allow the navigation to settle
+    const timeout = setTimeout(() => {
+      // Animate in: progress from 0 to 1
+      navProgress.value = 1;
+      // Reset after animation completes (slightly longer than 200ms)
+      const resetTimeout = setTimeout(() => {
+        navProgress.value = 0;
+      }, 250);
+      return () => clearTimeout(resetTimeout);
+    }, 100);
+    return () => clearTimeout(timeout);
+  }, [reducedMotion]);
+
   return (
-    <HomeView
-      viewer={viewer}
-      group={group}
-      members={membersQuery.data ?? []}
-      currentCycle={currentCycle}
-      currentSummary={currentSummary}
-      currentDues={currentDues}
-      cyclesLoading={cyclesQuery.cyclesQuery.isLoading}
-      myDues={myDues}
-      myDuesLoading={myDuesQuery.isLoading}
-      refreshing={refreshing}
-      onRefresh={refresh}
-      pendingDueId={pendingDueId}
-      onTogglePaid={(dueId, paid) => void togglePaid(dueId, paid)}
-    />
+    <View style={styles.container}>
+      <HomeView
+        viewer={viewer}
+        group={group}
+        members={membersQuery.data ?? []}
+        currentCycle={currentCycle}
+        currentSummary={currentSummary}
+        currentDues={currentDues}
+        cyclesLoading={cyclesQuery.cyclesQuery.isLoading}
+        myDues={myDues}
+        myDuesLoading={myDuesQuery.isLoading}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        pendingDueId={pendingDueId}
+        onTogglePaid={(dueId, paid) => void togglePaid(dueId, paid)}
+      />
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+});

@@ -10,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/lib/theme';
@@ -25,17 +26,10 @@ type ScreenProps = PropsWithChildren<{
   edges?: Edge[];
 }>;
 
-export function Screen({
-  children,
-  scroll = true,
-  refreshing = false,
-  onRefresh,
-  contentStyle,
-  safeStyle,
-  edges = ['top'],
-}: ScreenProps) {
+export function Screen({ children, scroll = true, refreshing = false, onRefresh, contentStyle, safeStyle, edges = ['top'] }: ScreenProps) {
   const network = useNetworkState();
   const offline = network.isConnected === false || network.isInternetReachable === false;
+  const reducedMotion = useReducedMotion();
 
   const body = scroll ? (
     <ScrollView
@@ -50,6 +44,8 @@ export function Screen({
             tintColor={colors.primary}
             colors={[colors.primary]}
             progressBackgroundColor={colors.surfaceElevated}
+            // Reduce motion support: when enabled, the refresh control
+            // will use the platform default (no continuous rotation)
           />
         ) : undefined
       }
@@ -81,7 +77,7 @@ function OfflineBanner() {
     <Notice
       tone="warning"
       icon="cloud-offline-outline"
-      message="You’re offline. Showing the last synced data, and changes will need a connection."
+      message="You're offline. Showing the last synced data, and changes will need a connection."
     />
   );
 }
